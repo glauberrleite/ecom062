@@ -1,0 +1,2359 @@
+<meta charset="utf-8">
+<title>Espaços de configuração — do corpo rígido ao C-space</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ============================================================
+   ECOM062 — Robótica
+   Aula 02 · Espaços de configuração
+   Registro visual: caderno de laboratório / instrumentação.
+   Acentos com significado fixo:
+     --junta  (violeta) = espaço de configuração / juntas (C)
+     --tarefa (âmbar)   = espaço de trabalho / tarefa (W)
+     --alerta (vermelho)= restrição, colisão, limitação
+
+   Dois modos sobre o MESMO DOM:
+     documento     — .slide é display:contents (some do layout)
+     apresentação  — .slide vira slide de tela cheia
+
+   ESCALA NA APRESENTAÇÃO
+   No modo apresentação a fonte da RAIZ cresce com a viewport, então
+   todo tamanho em rem (botões, rótulos, leituras das demos) acompanha.
+   --ps é o zoom manual (A− / A+).
+   ============================================================ */
+
+:root {
+  --paper:      #f2f4f6;
+  --surface:    #ffffff;
+  --surface-2:  #e9ecf0;
+  --ink:        #141a20;
+  --ink-soft:   #46525e;
+  --ink-mute:   #6d7a88;
+  --rule:       #d5dae1;
+  --rule-soft:  #e5e8ed;
+
+  --junta:      #5645b8;
+  --junta-bg:   #e7e4f7;
+  --tarefa:     #a8620a;
+  --tarefa-bg:  #f6ecdd;
+  --alerta:     #9d332e;
+  --alerta-bg:  #f7e7e5;
+
+  --serif: ui-serif, "Iowan Old Style", Charter, "Bitstream Charter", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans:  ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono:  ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --measure: 68ch;
+  --rail: 15rem;
+  --ps: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper:#0e1216; --surface:#161c22; --surface-2:#1e262e;
+    --ink:#e4e9ee; --ink-soft:#b4c0ca; --ink-mute:#8593a1;
+    --rule:#28323c; --rule-soft:#1d252d;
+    --junta:#a99cf0; --junta-bg:#211d3a;
+    --tarefa:#e2a355; --tarefa-bg:#2a2013;
+    --alerta:#e2867d; --alerta-bg:#2c1817;
+  }
+}
+:root[data-theme="dark"] {
+  --paper:#0e1216; --surface:#161c22; --surface-2:#1e262e;
+  --ink:#e4e9ee; --ink-soft:#b4c0ca; --ink-mute:#8593a1;
+  --rule:#28323c; --rule-soft:#1d252d;
+  --junta:#a99cf0; --junta-bg:#211d3a;
+  --tarefa:#e2a355; --tarefa-bg:#2a2013;
+  --alerta:#e2867d; --alerta-bg:#2c1817;
+}
+:root[data-theme="light"] {
+  --paper:#f2f4f6; --surface:#ffffff; --surface-2:#e9ecf0;
+  --ink:#141a20; --ink-soft:#46525e; --ink-mute:#6d7a88;
+  --rule:#d5dae1; --rule-soft:#e5e8ed;
+  --junta:#5645b8; --junta-bg:#e7e4f7;
+  --tarefa:#a8620a; --tarefa-bg:#f6ecdd;
+  --alerta:#9d332e; --alerta-bg:#f7e7e5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- estrutura ---------- */
+
+.shell { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
+
+.rail {
+  position: sticky; top: 0; height: 100vh;
+  padding: 2rem 1.25rem 2rem 1.75rem;
+  border-right: 1px solid var(--rule);
+  display: flex; flex-direction: column; gap: 1.2rem;
+  overflow-y: auto;
+}
+.rail-brand {
+  font-family: var(--mono); font-size: .7rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-mute); line-height: 1.5;
+}
+.rail-brand b { color: var(--ink); font-weight: 600; display: block; letter-spacing: .1em; }
+
+.rail nav { display: flex; flex-direction: column; }
+.rail nav a {
+  display: grid; grid-template-columns: 1.9rem 1fr; gap: .45rem; align-items: baseline;
+  padding: .3rem 0; text-decoration: none; color: var(--ink-soft);
+  font-family: var(--sans); font-size: .78rem; line-height: 1.25;
+  border-top: 1px solid var(--rule-soft);
+}
+.rail nav a:first-child { border-top: 0; }
+.rail nav a .n { font-family: var(--mono); font-size: .66rem; color: var(--ink-mute); }
+.rail nav a:hover { color: var(--ink); }
+.rail nav a.on, .rail nav a.on .n { color: var(--junta); }
+
+.rail-foot {
+  margin-top: auto; font-family: var(--sans); font-size: .75rem;
+  color: var(--ink-mute); display: flex; flex-direction: column; gap: .5rem;
+}
+.rail-btn {
+  font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; text-transform: uppercase;
+  background: transparent; color: var(--ink-mute); border: 1px solid var(--rule);
+  padding: .45rem .6rem; cursor: pointer; text-align: left;
+}
+.rail-btn:hover { color: var(--ink); border-color: var(--ink-mute); }
+.rail-btn.accent { color: var(--junta); border-color: var(--junta); }
+.rail-btn.accent:hover { background: var(--junta); color: var(--paper); }
+
+main { padding: 0 0 8rem; min-width: 0; }
+.wrap { max-width: var(--measure); padding: 0 2.5rem; }
+.slide { display: contents; }
+
+/* ---------- capa ---------- */
+
+.hero {
+  border-bottom: 1px solid var(--rule);
+  padding: 4.5rem 0 2.5rem;
+  background-image:
+    linear-gradient(to right, var(--rule-soft) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--rule-soft) 1px, transparent 1px);
+  background-size: 28px 28px; background-position: -1px -1px;
+}
+.eyebrow {
+  font-family: var(--mono); font-size: .7rem; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--ink-mute);
+}
+h1 {
+  font-size: clamp(2.1rem, 4.4vw, 3.15rem); line-height: 1.08; font-weight: 600;
+  letter-spacing: -0.018em; margin: .7rem 0 0; text-wrap: balance; max-width: 20ch;
+}
+h1 em { font-style: italic; color: var(--junta); }
+.dek { margin: 1.1rem 0 0; font-size: 1.15rem; color: var(--ink-soft); max-width: 52ch; }
+
+.hero-fig { margin-top: 2.2rem; }
+.hero-fig canvas {
+  display: block; width: 100%; height: 150px;
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+}
+.hero-cap {
+  margin-top: .55rem; font-family: var(--sans); font-size: .78rem;
+  color: var(--ink-mute); display: flex; gap: 1.4rem; flex-wrap: wrap;
+}
+.hero-cap span::before {
+  content: ""; display: inline-block; width: 1.6rem; height: 0;
+  border-top: 2px solid currentColor; vertical-align: middle; margin-right: .45rem;
+}
+.hero-cap .k-jun { color: var(--junta); }
+.hero-cap .k-tar { color: var(--tarefa); }
+
+/* ---------- títulos de seção ---------- */
+
+.sec-head { margin: 3.4rem 0 1.4rem; }
+.sec-head .n {
+  font-family: var(--mono); font-size: .7rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-mute);
+}
+h2 {
+  font-size: clamp(1.55rem, 2.6vw, 2rem); line-height: 1.15; font-weight: 600;
+  letter-spacing: -0.012em; margin: .35rem 0 0; text-wrap: balance;
+}
+.sec-head .sub {
+  display: block; margin-top: .4rem; font-family: var(--sans);
+  font-size: .88rem; color: var(--ink-mute); max-width: 54ch;
+}
+h3 {
+  font-family: var(--sans); font-size: .95rem; font-weight: 650;
+  letter-spacing: .01em; margin: 2rem 0 .6rem;
+}
+p { margin: 0 0 1.05rem; }
+ul, ol { margin: 0 0 1.05rem; padding-left: 1.25rem; }
+li { margin: 0 0 .4rem; }
+a { color: var(--junta); text-underline-offset: 2px; }
+strong { font-weight: 650; }
+:focus-visible { outline: 2px solid var(--junta); outline-offset: 2px; }
+
+/* ---------- definições, citações, avisos ---------- */
+
+.defn {
+  border-left: 2px solid var(--junta); background: var(--junta-bg);
+  padding: .95rem 1.2rem; margin: 0 0 1.1rem;
+}
+.defn .lab {
+  display: block; font-family: var(--mono); font-size: .66rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--junta); margin-bottom: .3rem;
+}
+.defn p { margin: 0 0 .7rem; }
+.defn p:last-child { margin-bottom: 0; }
+.defn ul { margin: .5rem 0 0; }
+.defn.tarefa { border-left-color: var(--tarefa); background: var(--tarefa-bg); }
+.defn.tarefa .lab { color: var(--tarefa); }
+
+blockquote {
+  margin: 0 0 1.1rem; padding: 0 0 0 1.2rem;
+  border-left: 1px solid var(--rule); color: var(--ink-soft);
+}
+blockquote cite {
+  display: block; margin-top: .5rem; font-style: normal;
+  font-family: var(--sans); font-size: .78rem; color: var(--ink-mute);
+}
+
+.note {
+  border: 1px solid var(--rule); border-left: 2px solid var(--ink-mute);
+  padding: .8rem 1.1rem; margin: 0 0 1.1rem; background: var(--surface);
+}
+.note.problema { border-left-color: var(--alerta); background: var(--alerta-bg); }
+.note.problema .lab { color: var(--alerta); }
+.note .lab {
+  display: block; font-family: var(--mono); font-size: .66rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-mute); margin-bottom: .3rem;
+}
+.note p { margin: 0 0 .55rem; }
+.note p:last-child { margin-bottom: 0; }
+
+/* ---------- matemática ---------- */
+
+.eq {
+  font-family: var(--serif); font-size: 1.2rem; line-height: 1.3;
+  text-align: center; margin: 1.4rem 0; overflow-x: auto; padding: .35rem 0;
+}
+.v { font-style: italic; }
+.frac {
+  display: inline-flex; flex-direction: column; vertical-align: middle;
+  text-align: center; margin: 0 .18em;
+}
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 .4em .12em; }
+.frac > span:last-child { padding: .12em .4em 0; }
+.mat {
+  display: inline-flex; align-items: center; vertical-align: middle; margin: 0 .15em;
+}
+.mat .par { font-size: 2.6em; font-weight: 200; line-height: .78; }
+.mat .col { display: inline-flex; flex-direction: column; text-align: center; padding: 0 .3em; font-size: .9em; line-height: 1.35; }
+.sum { font-size: 1.35em; vertical-align: -0.22em; line-height: .8; margin-right: .12em; }
+
+/* ---------- demos ---------- */
+
+.demo { border: 1px solid var(--rule); background: var(--surface); margin: 1.3rem 0; }
+.demo-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  flex-wrap: wrap; padding: .7rem 1.1rem;
+  border-bottom: 1px solid var(--rule); background: var(--surface-2);
+}
+.demo-head .t { font-family: var(--sans); font-size: .78rem; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+.demo-head .h { font-family: var(--sans); font-size: .76rem; color: var(--ink-mute); }
+.demo-body { padding: 1.1rem; }
+
+.ctl { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; margin-bottom: .9rem; }
+
+button.b {
+  font-family: var(--sans); font-size: .8rem; font-weight: 550; padding: .42rem .85rem;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+button.b:hover { border-color: var(--ink-mute); }
+button.b.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+button.b:disabled { opacity: .45; cursor: default; }
+
+.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--rule); }
+.seg button {
+  font-family: var(--sans); font-size: .78rem; padding: .4rem .8rem;
+  border: 0; border-left: 1px solid var(--rule);
+  background: var(--surface); color: var(--ink-soft); cursor: pointer;
+}
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+.readout {
+  display: flex; gap: 1.8rem; flex-wrap: wrap;
+  font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .82rem;
+  margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--rule-soft);
+}
+.readout div { display: flex; flex-direction: column; gap: .15rem; }
+.readout .k { font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-mute); }
+.readout .val { font-size: 1.15rem; }
+.readout .val.jun { color: var(--junta); }
+.readout .val.tar { color: var(--tarefa); }
+.readout .val.ale { color: var(--alerta); }
+
+canvas.plot { display: block; width: 100%; height: 250px; touch-action: none; }
+canvas.plot.curto { height: 200px; }
+
+/* dois painéis lado a lado: espaço de trabalho | espaço de configuração */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
+.duo .pane { min-width: 0; }
+.duo .pane-lab {
+  font-family: var(--mono); font-size: .64rem; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--ink-mute); margin-bottom: .3rem; display: block;
+}
+.duo .pane-lab.jun { color: var(--junta); }
+.duo .pane-lab.tar { color: var(--tarefa); }
+.duo canvas { display: block; width: 100%; height: 230px; touch-action: none; }
+@media (max-width: 34rem) { .duo { grid-template-columns: 1fr; } }
+
+.sliders { display: flex; flex-direction: column; gap: .55rem; margin-bottom: .9rem; }
+.sld { display: grid; grid-template-columns: 10.5rem 1fr 4.2rem; gap: .6rem; align-items: center; }
+.sld > label { font-family: var(--sans); font-size: .8rem; color: var(--ink-soft); }
+.sld > output {
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+  font-size: .85rem; color: var(--junta); text-align: right;
+}
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 1.05rem;
+  background: transparent; cursor: pointer; margin: 0;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: .3rem; background: var(--rule); border: 0; }
+input[type="range"]::-moz-range-track { height: .3rem; background: var(--rule); border: 0; }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: .95rem; height: .95rem; margin-top: -.33rem;
+  background: var(--junta); border: 0; border-radius: 50%;
+}
+input[type="range"]::-moz-range-thumb {
+  width: .95rem; height: .95rem; background: var(--junta); border: 0; border-radius: 50%;
+}
+input[type="number"] {
+  font-family: var(--mono); font-size: .95rem; width: 4.2rem; padding: .3rem .45rem;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
+}
+label.inl { font-family: var(--sans); font-size: .82rem; color: var(--ink-soft); display: inline-flex; align-items: center; gap: .4rem; }
+
+.res-line {
+  display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: baseline;
+  padding: .4rem 0; border-top: 1px solid var(--rule-soft);
+  font-family: var(--sans); font-size: .82rem; color: var(--ink-soft);
+}
+.res-line .n {
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+  font-size: 1.1rem; color: var(--ink);
+}
+.res-line.destaque .n { color: var(--junta); font-weight: 600; }
+.res-line small { display: block; color: var(--ink-mute); font-size: .88em; }
+
+.verdict { font-family: var(--sans); font-size: .82rem; margin-top: .8rem; padding: .5rem .7rem; border-left: 2px solid; }
+.verdict.ok { color: var(--junta); border-color: var(--junta); background: var(--junta-bg); }
+.verdict.bad { color: var(--alerta); border-color: var(--alerta); background: var(--alerta-bg); }
+
+/* grade de entradas do Grübler */
+.gru-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .7rem; margin-bottom: .9rem; }
+.gru-cell { border: 1px solid var(--rule); padding: .55rem .6rem; }
+.gru-cell .k {
+  font-family: var(--sans); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-mute); display: block; margin-bottom: .3rem;
+}
+.gru-cell input { width: 100%; }
+.gru-eq {
+  font-family: var(--serif); font-size: 1.15rem; text-align: center;
+  padding: .8rem 0; margin-top: .3rem; border-top: 1px solid var(--rule-soft); overflow-x: auto;
+}
+.gru-eq b { color: var(--junta); font-weight: 650; }
+
+/* orçamento de memória (tentativa 2) */
+.bar-wrap { margin-top: .9rem; }
+.bar-row { display: grid; grid-template-columns: 8rem 1fr 5rem; gap: .6rem; align-items: center; font-family: var(--sans); font-size: .78rem; color: var(--ink-soft); margin-bottom: .35rem; }
+.bar-row .bar { height: .75rem; background: var(--surface-2); position: relative; }
+.bar-row .bar i { display: block; height: 100%; background: var(--alerta); }
+.bar-row.ok .bar i { background: var(--junta); }
+.bar-row .num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); }
+
+/* ---------- exercícios ---------- */
+
+.ex {
+  border: 1px solid var(--rule); border-left: 2px solid var(--tarefa);
+  padding: .95rem 1.1rem; margin: 0 0 .9rem; background: var(--surface);
+}
+.ex .lab {
+  font-family: var(--mono); font-size: .66rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--tarefa); display: block; margin-bottom: .35rem;
+}
+.ex p { margin: 0 0 .8rem; }
+.ex .sol { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--rule-soft); }
+.ex .sol[hidden] { display: none; }
+.ex .sol p:last-child { margin-bottom: 0; }
+.ex .sol .res { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 1.15rem; color: var(--tarefa); }
+
+/* ---------- figuras e tabelas ---------- */
+
+figure { margin: 1.3rem 0; }
+figure img {
+  display: block; width: 100%; height: auto;
+  border: 1px solid var(--rule); background: #fff;
+}
+figcaption { font-family: var(--sans); font-size: .78rem; color: var(--ink-mute); margin-top: .5rem; }
+.fig-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 1.2rem 0; }
+.fig-grid figure { margin: 0; }
+
+.tri { width: 100%; border-collapse: collapse; margin: 1.2rem 0; }
+.tri th, .tri td { text-align: left; padding: .5rem .7rem; border-bottom: 1px solid var(--rule); }
+.tri th {
+  font-family: var(--sans); font-size: .7rem; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--ink-mute); font-weight: 600;
+}
+.tri td.p { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--junta); font-size: 1.02rem; }
+.tri td.q { font-family: var(--mono); font-size: .92rem; color: var(--ink-soft); }
+.tbl-scroll { overflow-x: auto; }
+
+.cols2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.2rem; }
+
+/* ============================================================
+   MODO APRESENTAÇÃO
+   ============================================================ */
+
+.hud { display: none; }
+
+:root[data-mode="present"] { font-size: calc(clamp(15px, 1.45vw, 30px) * var(--ps)); }
+
+:root[data-mode="present"] body { overflow: hidden; font-size: 1.12rem; line-height: 1.5; }
+:root[data-mode="present"] .rail { display: none; }
+:root[data-mode="present"] .shell { display: block; }
+:root[data-mode="present"] main { padding: 0; }
+:root[data-mode="present"] section,
+:root[data-mode="present"] .wrap,
+:root[data-mode="present"] .hero { display: contents; }
+
+:root[data-mode="present"] .slide { display: none; }
+:root[data-mode="present"] .slide.on {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: .7rem; position: fixed; inset: 0;
+  padding: 1.6rem clamp(1rem, 4vw, 4rem) 2.9rem;
+  overflow-y: auto; background: var(--paper);
+}
+:root[data-mode="present"] .defn,
+:root[data-mode="present"] .note,
+:root[data-mode="present"] .ex,
+:root[data-mode="present"] blockquote { margin-bottom: 0; }
+:root[data-mode="present"] .slide.on > * { width: 100%; max-width: 54rem; }
+:root[data-mode="present"] .slide.on > .sec-head { margin: 0 0 .2rem; }
+
+:root[data-mode="present"] h1 { font-size: 3rem; max-width: 22ch; }
+:root[data-mode="present"] h2 { font-size: 2rem; }
+:root[data-mode="present"] h3 { margin-top: 0; }
+:root[data-mode="present"] .dek { font-size: 1.35rem; max-width: 44ch; }
+:root[data-mode="present"] .eq { font-size: 1.6rem; margin: .9rem 0; }
+:root[data-mode="present"] canvas.plot { height: clamp(190px, 34vh, 460px); }
+:root[data-mode="present"] .duo canvas { height: clamp(180px, 32vh, 420px); }
+:root[data-mode="present"] .hero-fig canvas { height: clamp(120px, 20vh, 300px); }
+:root[data-mode="present"] figure img { max-height: 46vh; object-fit: contain; }
+:root[data-mode="present"] .sliders { gap: .35rem; margin-bottom: .6rem; }
+:root[data-mode="present"] .ctl { margin-bottom: .6rem; }
+:root[data-mode="present"] .res-line { padding: .3rem 0; }
+:root[data-mode="present"] .sec-head { margin: 0 0 1rem; }
+
+:root[data-mode="present"] .hud {
+  display: flex; align-items: center; gap: .7rem;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  padding: .4rem clamp(.6rem, 2vw, 2rem);
+  background: var(--surface); border-top: 1px solid var(--rule);
+  font-family: var(--sans); font-size: clamp(12px, .55rem, 20px); color: var(--ink-mute);
+}
+.hud .where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud .where b { color: var(--ink); font-weight: 600; }
+.hud .count, .hud .zoom {
+  font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: .04em; white-space: nowrap;
+}
+.hud button {
+  font-family: var(--sans); font-size: inherit; padding: .25rem .6rem;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.hud button:hover { border-color: var(--ink-mute); }
+.hud .sep { width: 1px; align-self: stretch; background: var(--rule); }
+.hud .bar { position: absolute; left: 0; top: -1px; height: 2px; background: var(--junta); transition: width .18s ease; }
+
+/* ---------- responsivo ---------- */
+
+@media (max-width: 62rem) {
+  .shell { grid-template-columns: 1fr; }
+  .rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); padding: 1.5rem; }
+  .rail nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 1.2rem; }
+  .rail-foot { margin-top: 1rem; }
+  .wrap { padding-left: 1.5rem; padding-right: 1.5rem; }
+  .sld { grid-template-columns: 7.5rem 1fr 4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+html { scroll-behavior: smooth; }
+</style>
+
+<div class="shell">
+  <aside class="rail">
+    <div class="rail-brand">
+      <b>ECOM062</b>
+      Robótica · Aula 02<br>
+      Eng. de Computação · UFAL
+    </div>
+    <nav id="toc">
+      <a href="#motivacao"><span class="n">01</span><span>Por que descrever a configuração</span></a>
+      <a href="#tentativa1"><span class="n">02</span><span>Tentativa 1 — um ponto</span></a>
+      <a href="#tentativa2"><span class="n">03</span><span>Tentativa 2 — todos os pontos</span></a>
+      <a href="#definicao"><span class="n">04</span><span>Configuração, dof e C-space</span></a>
+      <a href="#moeda"><span class="n">05</span><span>A moeda no plano</span></a>
+      <a href="#espaco"><span class="n">06</span><span>Do plano para o espaço</span></a>
+      <a href="#juntas"><span class="n">07</span><span>Elos e juntas</span></a>
+      <a href="#grubler"><span class="n">08</span><span>Fórmula de Grübler</span></a>
+      <a href="#topologia"><span class="n">09</span><span>Topologia do C-space</span></a>
+      <a href="#workspace"><span class="n">10</span><span>Espaço de trabalho</span></a>
+      <a href="#sintese"><span class="n">11</span><span>Síntese e atividades</span></a>
+    </nav>
+    <div class="rail-foot">
+      <button class="rail-btn accent" id="presentBtn" type="button">▶ Modo apresentação</button>
+      <button class="rail-btn" id="themeBtn" type="button">Tema: automático</button>
+      <span>Prof. Glauber R. Leite</span>
+    </div>
+  </aside>
+
+  <main>
+
+    <!-- ============ CAPA ============ -->
+    <header class="hero">
+      <div class="wrap">
+        <div class="slide" data-sec="Abertura">
+          <div>
+            <div class="eyebrow">Aula 02 · Espaços de configuração</div>
+            <h1>Um robô inteiro em <em>poucos números</em></h1>
+            <p class="dek">
+              Duas tentativas ingênuas de descrever o estado de um robô, a definição que
+              resolve as duas — e o espaço em que essa descrição vive.
+            </p>
+          </div>
+          <div class="hero-fig">
+            <canvas id="heroCanvas" aria-label="À esquerda, um braço de dois elos varrendo seu espaço de trabalho; à direita, o mesmo movimento como um ponto percorrendo o espaço de configuração"></canvas>
+            <div class="hero-cap">
+              <span class="k-tar">o braço no espaço de trabalho <span class="v">W</span></span>
+              <span class="k-jun">o mesmo movimento como um ponto em <span class="v">C</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ 01 ============ -->
+    <section id="motivacao">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 01 · Por que descrever a configuração">
+          <div class="sec-head">
+            <span class="n">§ 01</span>
+            <h2>Como descrever (matematicamente) o robô no ambiente?</h2>
+            <span class="sub">Antes de planejar ou controlar qualquer coisa, é preciso dizer <i>onde o robô está</i></span>
+          </div>
+          <ul>
+            <li>Para determinar o <strong>progresso da tarefa/missão</strong>.</li>
+            <li>Precisamos de uma descrição do <strong>estado</strong> em que o robô se encontra —
+              lembra o tipo de mensagem
+              <a href="https://docs.ros2.org/foxy/api/sensor_msgs/msg/JointState.html">JointState</a>
+              do ROS 2.</li>
+          </ul>
+          <div class="note">
+            <span class="lab">Pergunta que guia a aula</span>
+            <p>Qual é o <strong>menor</strong> conjunto de números que ainda descreve o robô
+            <strong>por completo</strong>?</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 02 ============ -->
+    <section id="tentativa1">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 02 · Tentativa 1 — um ponto">
+          <div class="sec-head">
+            <span class="n">§ 02</span>
+            <h2>Tentativa 1 — descrever o robô por um ponto no espaço</h2>
+            <span class="sub">Funciona para um carrinho num <i>grid</i>… até a primeira pergunta inconveniente</span>
+          </div>
+          <div class="eq">
+            <span class="v">q</span> = [<span class="v">x</span>, <span class="v">y</span>]<sup>⊤</sup>
+          </div>
+          <figure>
+            <img src="./media/robot_grid.png" alt="Robô móvel representado por uma célula em um grid bidimensional">
+            <figcaption>Planejamento de caminho num <i>grid</i>: a posição da célula basta… para o planejador.</figcaption>
+          </figure>
+          <div class="note problema">
+            <span class="lab">Limitação</span>
+            <p>E se quiséssemos a <strong>orientação</strong>? Dois carrinhos na mesma célula,
+            apontando para lados opostos, teriam o mesmo <span class="v">q</span>.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 02 · Tentativa 1 — um ponto">
+          <p>
+            Em outro contexto, num manipulador poderíamos usar a posição do efetuador,
+            considerando um <i>grid</i> 3D:
+          </p>
+          <div class="eq">
+            <span class="v">q</span> = [<span class="v">x</span>, <span class="v">y</span>, <span class="v">z</span>]<sup>⊤</sup>
+          </div>
+          <figure>
+            <img src="./media/robot_arm_two_config.png" alt="Duas posturas diferentes de um braço robótico com a garra no mesmo ponto">
+            <figcaption>Mesma posição da garra, dois braços em posturas diferentes.</figcaption>
+          </figure>
+        </div>
+
+        <div class="slide" data-sec="§ 02 · Tentativa 1 — um ponto">
+          <h3>Veja você mesmo: a garra não determina o braço</h3>
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Cotovelo para cima × para baixo</span>
+              <span class="h">arraste o alvo dentro do anel</span>
+            </div>
+            <div class="demo-body">
+              <div class="ctl">
+                <div class="seg" id="ikSeg">
+                  <button type="button" data-k="ambos" aria-pressed="true">Ambas as soluções</button>
+                  <button type="button" data-k="cima" aria-pressed="false">Só cotovelo ↑</button>
+                  <button type="button" data-k="baixo" aria-pressed="false">Só cotovelo ↓</button>
+                </div>
+                <button class="b" id="ikAnim" type="button">Passear pelo anel</button>
+              </div>
+              <canvas class="plot" id="ikCanvas" aria-label="Braço planar de dois elos com as duas soluções de cinemática inversa para o mesmo ponto do efetuador"></canvas>
+              <div class="readout">
+                <div><span class="k">alvo (<span class="v">x</span>, <span class="v">y</span>)</span><span class="val tar" id="ikXY">—</span></div>
+                <div><span class="k">solução ↑ (θ₁, θ₂)</span><span class="val jun" id="ikA">—</span></div>
+                <div><span class="k">solução ↓ (θ₁, θ₂)</span><span class="val jun" id="ikB">—</span></div>
+              </div>
+              <div class="verdict ok" id="ikMsg">Mesmo ponto no espaço de trabalho, dois pontos distintos no espaço de configuração.</div>
+            </div>
+          </div>
+          <div class="note problema">
+            <span class="lab">Limitação</span>
+            <p>Mesmo com a garra na mesma posição, o robô pode estar numa
+            <strong>configuração diferente</strong> — a representação não é única.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 03 ============ -->
+    <section id="tentativa2">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 03 · Tentativa 2 — todos os pontos">
+          <div class="sec-head">
+            <span class="n">§ 03</span>
+            <h2>Tentativa 2 — usar todos os pontos do corpo</h2>
+            <span class="sub">Completa e única. E impagável.</span>
+          </div>
+          <figure>
+            <img src="./media/multi_config.png" alt="Braço robótico com muitos pontos amostrados ao longo dos elos">
+            <figcaption>Se guardarmos todos os pontos, nenhuma ambiguidade sobra.</figcaption>
+          </figure>
+          <div class="eq">
+            <span class="v">q</span> =
+            <span class="mat"><span class="par">[</span><span class="col">
+              <span><span class="v">x</span>₁&nbsp;&nbsp;<span class="v">y</span>₁</span>
+              <span><span class="v">x</span>₂&nbsp;&nbsp;<span class="v">y</span>₂</span>
+              <span>⋮&nbsp;&nbsp;&nbsp;&nbsp;⋮</span>
+              <span><span class="v">x</span><sub><span class="v">n</span></sub>&nbsp;&nbsp;<span class="v">y</span><sub><span class="v">n</span></sub></span>
+            </span><span class="par">]</span></span>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 03 · Tentativa 2 — todos os pontos">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">O preço de guardar tudo</span>
+              <span class="h">💭 imagine o <i>savegame</i> de um jogo</span>
+            </div>
+            <div class="demo-body">
+              <div class="sliders">
+                <div class="sld">
+                  <label for="ptsN">pontos amostrados <span class="v">n</span></label>
+                  <input type="range" id="ptsN" min="4" max="1200" step="4" value="60">
+                  <output id="ptsNOut">60</output>
+                </div>
+              </div>
+              <canvas class="plot curto" id="ptsCanvas" aria-label="Braço de dois elos com n pontos amostrados ao longo do corpo"></canvas>
+              <div class="bar-wrap">
+                <div class="bar-row">
+                  <span>todos os pontos</span>
+                  <span class="bar"><i id="barPts"></i></span>
+                  <span class="num" id="numPts">—</span>
+                </div>
+                <div class="bar-row ok">
+                  <span>duas juntas</span>
+                  <span class="bar"><i id="barQ"></i></span>
+                  <span class="num" id="numQ">16 B</span>
+                </div>
+              </div>
+              <div class="readout">
+                <div><span class="k">variáveis (2<span class="v">n</span>)</span><span class="val ale" id="ptsVars">120</span></div>
+                <div><span class="k">variáveis em <span class="v">q</span> = (θ₁, θ₂)</span><span class="val jun">2</span></div>
+                <div><span class="k">razão</span><span class="val" id="ptsRatio">60×</span></div>
+              </div>
+            </div>
+          </div>
+          <ul>
+            <li>Funciona, mas temos que <strong>armazenar muita coisa</strong>.</li>
+            <li>Qual seria o tamanho de <span class="v">n</span>? E a resolução?</li>
+            <li>A cada movimento é preciso <strong>recalcular todos os pontos</strong> —
+              e eles nunca são independentes entre si.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 04 ============ -->
+    <section id="definicao">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 04 · Configuração, dof e C-space">
+          <div class="sec-head">
+            <span class="n">§ 04</span>
+            <h2>Vamos recorrer a uma definição</h2>
+            <span class="sub">O meio-termo entre “pouco demais” e “muito demais”</span>
+          </div>
+          <div class="defn">
+            <span class="lab">Definição (MR) — configuração, dof e C-space</span>
+            <p>A <strong>configuração</strong> de um robô é uma especificação completa da posição
+            de todos os pontos do robô.</p>
+            <p>O menor número <span class="v">n</span> de coordenadas reais necessárias para
+            representar a configuração é o número de <strong>graus de liberdade (dof)</strong> do robô.</p>
+            <p>O espaço <span class="v">n</span>-dimensional contendo todas as configurações
+            possíveis do robô é chamado <strong>espaço de configuração</strong>
+            (<span class="v">C</span>-space). A configuração do robô é representada por um
+            <strong>ponto</strong> no <span class="v">C</span>-space.</p>
+          </div>
+          <p>
+            Aqui usamos <span class="v">𝒞</span> para o espaço de juntas, que será o nosso
+            espaço de configuração mais usado.
+          </p>
+          <div class="note">
+            <span class="lab">Leitura das duas tentativas</span>
+            <p>A tentativa 1 falhou por não ser <strong>completa</strong>; a tentativa 2 falhou por
+            não ser <strong>mínima</strong>. A definição exige as duas coisas ao mesmo tempo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 05 ============ -->
+    <section id="moeda">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 05 · A moeda no plano">
+          <div class="sec-head">
+            <span class="n">§ 05</span>
+            <h2>Moeda solta no plano</h2>
+            <span class="sub">Um corpo rígido, do jeito difícil, para chegar ao jeito fácil</span>
+          </div>
+          <p>
+            Queremos descrever precisamente uma moeda no plano (imagine persistir isso num
+            <i>savegame</i>). Guardar todos os pontos seria completo e inútil. Vamos por partes:
+          </p>
+          <ul>
+            <li>Pegamos um ponto <span class="v">A</span> e escrevemos
+              [<span class="v">x</span><sub>A</sub>, <span class="v">y</span><sub>A</sub>]<sup>⊤</sup>
+              — mas a moeda pode girar em torno dele. Sem unicidade.</li>
+            <li>Acrescentamos <span class="v">B</span>: agora são 4 variáveis, e aparece a
+              primeira <strong>equação de restrição</strong>.</li>
+            <li>Acrescentamos <span class="v">C</span>: 6 variáveis e 3 restrições.</li>
+          </ul>
+          <div class="eq">
+            <span class="v">d</span>(<span class="v">A</span>,<span class="v">B</span>) =
+            √[ (<span class="v">x</span><sub>A</sub> − <span class="v">x</span><sub>B</sub>)² +
+            (<span class="v">y</span><sub>A</sub> − <span class="v">y</span><sub>B</sub>)² ] =
+            <span class="v">d</span><sub>AB</sub>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 05 · A moeda no plano">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Moeda no plano — variáveis × restrições</span>
+              <span class="h">mexa a moeda: as distâncias não mudam</span>
+            </div>
+            <div class="demo-body">
+              <div class="ctl">
+                <div class="seg" id="coinSeg">
+                  <button type="button" data-k="a" aria-pressed="true">só A</button>
+                  <button type="button" data-k="ab" aria-pressed="false">A e B</button>
+                  <button type="button" data-k="abc" aria-pressed="false">A, B e C</button>
+                </div>
+              </div>
+              <div class="sliders">
+                <div class="sld">
+                  <label for="coinX">translação <span class="v">x</span></label>
+                  <input type="range" id="coinX" min="-1.2" max="1.2" step="0.01" value="-0.25">
+                  <output id="coinXOut">−0,25</output>
+                </div>
+                <div class="sld">
+                  <label for="coinY">translação <span class="v">y</span></label>
+                  <input type="range" id="coinY" min="-0.7" max="0.7" step="0.01" value="0.05">
+                  <output id="coinYOut">0,05</output>
+                </div>
+                <div class="sld">
+                  <label for="coinT">rotação θ</label>
+                  <input type="range" id="coinT" min="0" max="360" step="1" value="20">
+                  <output id="coinTOut">20°</output>
+                </div>
+              </div>
+              <canvas class="plot" id="coinCanvas" aria-label="Moeda no plano com os pontos A, B e C e as distâncias entre eles"></canvas>
+              <div class="readout">
+                <div><span class="k">variáveis</span><span class="val ale" id="coinVars">2</span></div>
+                <div><span class="k">equações</span><span class="val" id="coinEqs">0</span></div>
+                <div><span class="k">dof = var − eq</span><span class="val jun" id="coinDof">2</span></div>
+                <div><span class="k">distâncias medidas</span><span class="val" id="coinDist" style="font-size:.9rem">—</span></div>
+              </div>
+              <div class="verdict ok" id="coinMsg"></div>
+            </div>
+          </div>
+          <div class="note">
+            <span class="lab">Ideia</span>
+            <p>Podemos transladar e girar o objeto, mas como é um <strong>corpo rígido</strong> as
+            distâncias entre os três pontos se mantêm — diferentemente de uma corda ou de um
+            travesseiro.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 05 · A moeda no plano">
+          <div class="defn">
+            <span class="lab">Contagem de graus de liberdade</span>
+            <div class="eq" style="margin:.4rem 0 0">
+              dof = (nº de variáveis) − (nº de equações independentes)
+            </div>
+          </div>
+          <p>
+            Na moeda no plano: <span class="v">6 − 3 = 3</span> graus de liberdade. A representação
+            compacta no <span class="v">C</span>-space é
+          </p>
+          <div class="eq">
+            <span class="v">q</span> = [<span class="v">x</span>, <span class="v">y</span>, θ]<sup>⊤</sup>
+          </div>
+          <p>
+            em que <span class="v">x</span> e <span class="v">y</span> são do ponto
+            <span class="v">A</span> e θ é o ângulo que a direção
+            <span class="v">AB</span> faz com o referencial de mundo.
+          </p>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 1 · em dupla — 4 min</span>
+            <p>
+              Uma porta presa à parede por duas dobradiças alinhadas é um corpo rígido no
+              espaço. <strong>(a)</strong> Quantos dof ela tem? <strong>(b)</strong> E se uma
+              das dobradiças quebrar, virando uma junta esférica?
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p><strong>(a)</strong> Um corpo livre no espaço tem 6 dof; o par de dobradiças
+              alinhadas equivale a uma junta de revolução, que deixa <span class="res">1</span> dof
+              (o ângulo de abertura). Pela Grübler espacial: 6(2 − 1 − 1) + 1 = 1.</p>
+              <p><strong>(b)</strong> Com uma dobradiça (R, <span class="v">f</span> = 1) e uma
+              esférica (S, <span class="v">f</span> = 3): 6(2 − 1 − 2) + 1 + 3 =
+              <span class="res">−2</span>. Grübler é um <strong>limite inferior</strong>: o valor
+              negativo denuncia restrições redundantes — na prática a porta continua com 1 dof,
+              e o mecanismo é dito <i>sobrerrestringido</i>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 06 ============ -->
+    <section id="espaco">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 06 · Do plano para o espaço">
+          <div class="sec-head">
+            <span class="n">§ 06</span>
+            <h2>Expandindo para o espaço</h2>
+            <span class="sub">Mesma metodologia, mais três coordenadas</span>
+          </div>
+          <p>
+            No espaço temos
+            <span class="v">A</span> = [<span class="v">x</span><sub>A</sub>, <span class="v">y</span><sub>A</sub>, <span class="v">z</span><sub>A</sub>]<sup>⊤</sup>,
+            <span class="v">B</span> e <span class="v">C</span> análogos, e as
+            <strong>mesmas 3 restrições</strong> de distância. Logo, no mínimo
+            <span class="v">9 − 3 = 6</span> parâmetros independentes.
+          </p>
+          <figure>
+            <img src="./media/moeda_espaco.png" alt="Moeda no espaço tridimensional com os pontos A, B e C e um referencial">
+            <figcaption>Três pontos e três distâncias fixas: 6 dof para um corpo rígido no espaço.</figcaption>
+          </figure>
+          <div class="eq">
+            <span class="v">q</span> = [<span class="v">x</span>, <span class="v">y</span>, <span class="v">z</span>, φ, θ, γ]<sup>⊤</sup>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 06 · Do plano para o espaço">
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 2 · individual — 3 min</span>
+            <p>
+              Alguém propõe descrever o corpo rígido no espaço com <strong>quatro</strong> pontos
+              (não coplanares) em vez de três. Quantas variáveis, quantas equações e quantos dof?
+              O que isso diz sobre a escolha de três pontos?
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p>Variáveis: 4 × 3 = <span class="res">12</span>. Restrições: todas as distâncias
+              par a par, C(4,2) = <span class="res">6</span>.</p>
+              <p>dof = 12 − 6 = <span class="res">6</span> — o mesmo de antes, como tem de ser:
+              o dof é do <strong>corpo</strong>, não da representação escolhida. Três pontos já
+              eram suficientes; o quarto só acrescenta variáveis e restrições em igual medida.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 07 ============ -->
+    <section id="juntas">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 07 · Elos e juntas">
+          <div class="sec-head">
+            <span class="n">§ 07</span>
+            <h2>No contexto de um robô</h2>
+            <span class="sub">Corpos rígidos que ganham liberdade em conjunto e a perdem nas juntas</span>
+          </div>
+          <blockquote>
+            Um robô é caracterizado por uma série de corpos rígidos (elos/<i>links</i>)
+            interligados por articulações (juntas/<i>joints</i>).
+            <cite>Definição (MR)</cite>
+          </blockquote>
+          <div class="eq" style="font-size:1.05rem">
+            dof = (soma das liberdades dos corpos) − (soma de restrições independentes)
+          </div>
+          <p>
+            Um corpo livre no espaço teria 6 dof, mas as juntas <strong>restringem</strong> o
+            movimento, reduzindo os graus de liberdade do conjunto.
+          </p>
+        </div>
+
+        <div class="slide" data-sec="§ 07 · Elos e juntas">
+          <figure>
+            <img src="./media/tipos_juntas.png" alt="Desenhos das juntas revoluta, prismática, helicoidal, cilíndrica, universal e esférica">
+            <figcaption>Os seis tipos de junta usados na contagem.</figcaption>
+          </figure>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead>
+                <tr>
+                  <th>Tipo de junta</th><th>dof <span class="v">f</span></th>
+                  <th>Restrições <span class="v">c</span> (plano)</th>
+                  <th>Restrições <span class="v">c</span> (espaço)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Rotacional (R)</td><td class="p">1</td><td class="p">2</td><td class="p">5</td></tr>
+                <tr><td>Prismática (P)</td><td class="p">1</td><td class="p">2</td><td class="p">5</td></tr>
+                <tr><td>Helicoidal (H)</td><td class="p">1</td><td class="p">N/A</td><td class="p">5</td></tr>
+                <tr><td>Cilíndrica (C)</td><td class="p">2</td><td class="p">N/A</td><td class="p">4</td></tr>
+                <tr><td>Universal (U)</td><td class="p">2</td><td class="p">N/A</td><td class="p">4</td></tr>
+                <tr><td>Esférica (S)</td><td class="p">3</td><td class="p">N/A</td><td class="p">3</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="note">
+            <span class="lab">Relação-chave</span>
+            <p><span class="v">f</span><sub><span class="v">i</span></sub> +
+            <span class="v">c</span><sub><span class="v">i</span></sub> = <span class="v">m</span>,
+            com <span class="v">m</span> = 3 no plano e <span class="v">m</span> = 6 no espaço.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 08 ============ -->
+    <section id="grubler">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 08 · Fórmula de Grübler">
+          <div class="sec-head">
+            <span class="n">§ 08</span>
+            <h2>Fórmula de Grübler</h2>
+            <span class="sub">A contagem de variáveis e restrições, empacotada</span>
+          </div>
+          <div class="defn">
+            <span class="lab">Proposição (MR)</span>
+            <p>Considere um mecanismo com <span class="v">N</span> elos, sendo o chão também um
+            elo. Seja <span class="v">J</span> o número de juntas, <span class="v">m</span> o
+            número de dof de um corpo rígido (3 no plano, 6 no espaço),
+            <span class="v">f</span><sub><span class="v">i</span></sub> as liberdades e
+            <span class="v">c</span><sub><span class="v">i</span></sub> as restrições da junta
+            <span class="v">i</span>. Então:</p>
+            <div class="eq" style="margin:.6rem 0 0">
+              dof = <span class="v">m</span>(<span class="v">N</span> − 1) −
+              <span class="sum">Σ</span><span class="v">c</span><sub><span class="v">i</span></sub>
+              = <span class="v">m</span>(<span class="v">N</span> − 1 − <span class="v">J</span>) +
+              <span class="sum">Σ</span><span class="v">f</span><sub><span class="v">i</span></sub>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 08 · Fórmula de Grübler">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Calculadora de Grübler</span>
+              <span class="h">escolha um preset ou monte o seu mecanismo</span>
+            </div>
+            <div class="demo-body">
+              <div class="ctl">
+                <div class="seg" id="gruSeg">
+                  <button type="button" data-k="3" aria-pressed="true">Planar (m = 3)</button>
+                  <button type="button" data-k="6" aria-pressed="false">Espacial (m = 6)</button>
+                </div>
+              </div>
+              <div class="ctl" id="gruPresets">
+                <button class="b" type="button" data-preset="quatro">4 barras</button>
+                <button class="b" type="button" data-preset="biela">Biela-manivela</button>
+                <button class="b" type="button" data-preset="cinco">5 barras</button>
+                <button class="b" type="button" data-preset="braco3r">Braço 3R planar</button>
+                <button class="b" type="button" data-preset="braco6r">Braço 6R espacial</button>
+                <button class="b" type="button" data-preset="stewart">Plataforma de Stewart</button>
+              </div>
+              <div class="gru-grid">
+                <div class="gru-cell">
+                  <span class="k">elos <span class="v">N</span> (com o chão)</span>
+                  <input type="number" id="gruN" min="1" max="60" step="1" value="4">
+                </div>
+                <div class="gru-cell"><span class="k">juntas R (f=1)</span><input type="number" class="gru-j" data-f="1" id="gruR" min="0" max="40" step="1" value="4"></div>
+                <div class="gru-cell"><span class="k">juntas P (f=1)</span><input type="number" class="gru-j" data-f="1" id="gruP" min="0" max="40" step="1" value="0"></div>
+                <div class="gru-cell"><span class="k">juntas H (f=1)</span><input type="number" class="gru-j" data-f="1" id="gruH" min="0" max="40" step="1" value="0"></div>
+                <div class="gru-cell"><span class="k">juntas C (f=2)</span><input type="number" class="gru-j" data-f="2" id="gruC" min="0" max="40" step="1" value="0"></div>
+                <div class="gru-cell"><span class="k">juntas U (f=2)</span><input type="number" class="gru-j" data-f="2" id="gruU" min="0" max="40" step="1" value="0"></div>
+                <div class="gru-cell"><span class="k">juntas S (f=3)</span><input type="number" class="gru-j" data-f="3" id="gruS" min="0" max="40" step="1" value="0"></div>
+              </div>
+              <div class="gru-eq" id="gruEq"></div>
+              <div class="readout">
+                <div><span class="k">juntas <span class="v">J</span></span><span class="val" id="gruJ">4</span></div>
+                <div><span class="k">Σ<span class="v">f</span><sub><span class="v">i</span></sub></span><span class="val" id="gruF">4</span></div>
+                <div><span class="k">Σ<span class="v">c</span><sub><span class="v">i</span></sub></span><span class="val" id="gruC2">8</span></div>
+                <div><span class="k">dof</span><span class="val jun" id="gruDof">1</span></div>
+              </div>
+              <div class="verdict ok" id="gruMsg"></div>
+            </div>
+          </div>
+          <div class="note problema">
+            <span class="lab">Cuidado</span>
+            <p>Grübler vale quando as restrições são <strong>independentes</strong>. Em mecanismos
+            com simetrias (o 5 barras com elos paralelos, por exemplo) o valor obtido é apenas
+            um <strong>limite inferior</strong> do dof real.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 08 · Fórmula de Grübler">
+          <h3>Atividades</h3>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 3 · mecanismo de quatro barras</span>
+            <p>
+              Mecanismo planar fechado: 4 elos (um deles o chão) ligados por 4 juntas de
+              revolução. Calcule o dof e interprete o resultado.
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p><span class="v">m</span> = 3, <span class="v">N</span> = 4,
+              <span class="v">J</span> = 4, Σ<span class="v">f</span> = 4.</p>
+              <p>dof = 3(4 − 1 − 4) + 4 = −3 + 4 = <span class="res">1</span></p>
+              <p>Um único dof: girar a manivela determina todo o mecanismo. É por isso que
+              basta <strong>um</strong> motor.</p>
+            </div>
+          </div>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 4 · plataforma de Stewart-Gough</span>
+            <p>
+              Base e plataforma móvel ligadas por 6 pernas; cada perna tem 2 elos unidos por
+              uma junta prismática, presa embaixo por uma universal e em cima por uma esférica.
+              Quantos elos, quantas juntas — e qual o dof?
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p>Elos: base + plataforma + 6 × 2 = <span class="res">14</span>.
+              Juntas: 6 U + 6 P + 6 S = <span class="res">18</span>.</p>
+              <p>Σ<span class="v">f</span> = 6(2) + 6(1) + 6(3) = 36, com
+              <span class="v">m</span> = 6:</p>
+              <p>dof = 6(14 − 1 − 18) + 36 = −30 + 36 = <span class="res">6</span></p>
+              <p>Seis dof com <strong>seis atuadores prismáticos</strong> — a plataforma posiciona
+              e orienta a carga por completo. Confira na calculadora acima com o preset.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 09 ============ -->
+    <section id="topologia">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 09 · Topologia do C-space">
+          <div class="sec-head">
+            <span class="n">§ 09</span>
+            <h2>Uma descrição mais aprofundada</h2>
+            <span class="sub">O C-space tem uma <i>forma</i>, e ela não é um retângulo qualquer</span>
+          </div>
+          <p>
+            A topologia estuda propriedades que não mudam quando o espaço é deformado;
+            preocupa-se com “buracos” ou barreiras intransponíveis. É uma generalização da
+            geometria que não se importa com distâncias, ângulos e áreas.
+          </p>
+          <ul>
+            <li>Um círculo e um quadrado são diferentes na geometria, mas <strong>iguais</strong>
+              na topologia.</li>
+          </ul>
+          <figure>
+            <img src="./media/topologia.png" alt="Tabela relacionando sistemas, topologia do espaço de configuração e representação: ponto no plano, pêndulo esférico, braço 2R e botão deslizante rotativo">
+            <figcaption>Sistema, topologia e uma representação possível (MR).</figcaption>
+          </figure>
+        </div>
+
+        <div class="slide" data-sec="§ 09 · Topologia do C-space">
+          <h3>O braço 2R e o toro</h3>
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t"><span class="v">C</span> = S¹ × S¹ = T²</span>
+              <span class="h">saia por uma borda, entre pela outra</span>
+            </div>
+            <div class="demo-body">
+              <div class="sliders">
+                <div class="sld">
+                  <label for="torT1">θ₁</label>
+                  <input type="range" id="torT1" min="0" max="359" step="1" value="40">
+                  <output id="torT1Out">40°</output>
+                </div>
+                <div class="sld">
+                  <label for="torT2">θ₂</label>
+                  <input type="range" id="torT2" min="0" max="359" step="1" value="60">
+                  <output id="torT2Out">60°</output>
+                </div>
+              </div>
+              <div class="ctl">
+                <button class="b primary" id="torRun" type="button">Percorrer um caminho</button>
+                <button class="b" id="torClear" type="button">Limpar rastro</button>
+              </div>
+              <div class="duo">
+                <div class="pane">
+                  <span class="pane-lab tar">espaço de trabalho <span class="v">W</span> ⊂ ℝ²</span>
+                  <canvas id="torArm" aria-label="Braço planar de duas juntas de revolução"></canvas>
+                </div>
+                <div class="pane">
+                  <span class="pane-lab jun">espaço de configuração <span class="v">C</span> = [0,2π)²</span>
+                  <canvas id="torSpace" aria-label="Quadrado do espaço de configuração com as bordas identificadas duas a duas, formando um toro"></canvas>
+                </div>
+              </div>
+              <div class="verdict ok">
+                As setas indicam as bordas <strong>coladas</strong>: θ = 0 e θ = 2π são a
+                <strong>mesma</strong> configuração. Um caminho que sai pela direita reaparece
+                pela esquerda — o quadrado é, na verdade, um toro.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 09 · Topologia do C-space">
+          <h3>Obstáculo no <span class="v">W</span>, buraco no <span class="v">C</span></h3>
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">C-obstáculo</span>
+              <span class="h">arraste o obstáculo no painel da esquerda</span>
+            </div>
+            <div class="demo-body">
+              <div class="sliders">
+                <div class="sld">
+                  <label for="obsT1">θ₁</label>
+                  <input type="range" id="obsT1" min="0" max="359" step="1" value="30">
+                  <output id="obsT1Out">30°</output>
+                </div>
+                <div class="sld">
+                  <label for="obsT2">θ₂</label>
+                  <input type="range" id="obsT2" min="0" max="359" step="1" value="50">
+                  <output id="obsT2Out">50°</output>
+                </div>
+                <div class="sld">
+                  <label for="obsR">raio do obstáculo</label>
+                  <input type="range" id="obsR" min="0.08" max="0.45" step="0.01" value="0.22">
+                  <output id="obsROut">0,22</output>
+                </div>
+              </div>
+              <div class="duo">
+                <div class="pane">
+                  <span class="pane-lab tar">espaço de trabalho <span class="v">W</span></span>
+                  <canvas id="obsArm" aria-label="Braço de dois elos e um obstáculo circular que pode ser arrastado"></canvas>
+                </div>
+                <div class="pane">
+                  <span class="pane-lab jun">espaço de configuração <span class="v">C</span></span>
+                  <canvas id="obsSpace" aria-label="Espaço de configuração com a região proibida correspondente ao obstáculo"></canvas>
+                </div>
+              </div>
+              <div class="readout">
+                <div><span class="k">configuração livre?</span><span class="val" id="obsFree">—</span></div>
+                <div><span class="k">fração de <span class="v">C</span> proibida</span><span class="val ale" id="obsFrac">—</span></div>
+              </div>
+              <div class="verdict ok">
+                Um obstáculo <i>redondo e simples</i> em <span class="v">W</span> vira uma mancha
+                de formato nada óbvio em <span class="v">C</span>. Planejar movimento é procurar
+                caminho na parte branca da direita — assunto das próximas aulas.
+              </div>
+            </div>
+          </div>
+          <p style="color:var(--ink-mute); font-family:var(--sans); font-size:.85rem">
+            Leitura suplementar: <a href="https://math.uchicago.edu/~shmuel/AAT-readings/Robotics/Farber%20robotics%20survey.pdf">Topology of robot motion planning</a>
+            (Farber) associa a um espaço topológico <span class="v">X</span> conexo por caminhos um
+            invariante numérico TC(<span class="v">X</span>) que mede a “complexidade do problema de
+            navegação em <span class="v">X</span>”; e
+            <a href="https://link.springer.com/book/10.1007/978-1-4419-7400-6">An Introduction to Manifolds</a>
+            é a referência citada nos materiais de robótica.
+          </p>
+        </div>
+
+        <div class="slide" data-sec="§ 09 · Topologia do C-space">
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 5 · em dupla — 5 min</span>
+            <p>
+              Escreva a topologia do <span class="v">C</span>-space de: <strong>(a)</strong> um
+              braço planar 3R; <strong>(b)</strong> um robô SCARA (RRPR); <strong>(c)</strong> um
+              robô móvel de acionamento diferencial no plano; <strong>(d)</strong> um quadrirrotor.
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p><strong>(a)</strong> <span class="res">S¹ × S¹ × S¹ = T³</span> (3 dof).</p>
+              <p><strong>(b)</strong> três revolutas e uma prismática:
+              <span class="res">T³ × ℝ</span> (4 dof) — na prática a prismática tem curso finito,
+              então um intervalo de ℝ.</p>
+              <p><strong>(c)</strong> <span class="res">ℝ² × S¹</span>, que é
+              <i>SE</i>(2) (3 dof de configuração). Atenção: ele <strong>não</strong> consegue
+              mover-se lateralmente — restrição <i>não-holonômica</i>, que limita as velocidades,
+              não as configurações.</p>
+              <p><strong>(d)</strong> corpo rígido livre no espaço:
+              <span class="res">ℝ³ × SO(3) = <i>SE</i>(3)</span>, 6 dof. Cuidado: SO(3)
+              <strong>não</strong> se escreve como produto de circunferências (é o espaço
+              projetivo ℝP³) — por isso três ângulos de Euler sempre têm singularidade. O
+              quadrirrotor ainda é subatuado (4 entradas), o que de novo restringe velocidades,
+              não configurações.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 10 ============ -->
+    <section id="workspace">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 10 · Espaço de trabalho">
+          <div class="sec-head">
+            <span class="n">§ 10</span>
+            <h2>Espaço de trabalho e espaço de tarefa</h2>
+            <span class="sub">Onde a tarefa é descrita, e aonde o robô consegue chegar</span>
+          </div>
+          <div class="defn tarefa">
+            <span class="lab">Definição (MR) — task space</span>
+            <p>The task space is a space in which the robot’s task can be naturally expressed.</p>
+          </div>
+          <div class="defn tarefa">
+            <span class="lab">Definição (MR) — workspace</span>
+            <p>The workspace is a specification of the configurations that the end-effector of the
+            robot can reach. The definition of the workspace is primarily driven by the robot’s
+            structure, independently of the task.</p>
+          </div>
+          <p>
+            Seja <span class="v">q</span> ∈ <span class="v">𝒞</span>. O espaço de trabalho
+            <span class="v">𝒲</span> contém todos os <span class="v">x</span> ∈
+            <span class="v">𝒲</span> obtidos, dada a geometria do robô, pela função
+          </p>
+          <div class="eq">
+            fkine : <span class="v">𝒞</span> → <span class="v">𝒲</span>
+          </div>
+          <p>
+            Spong traz ainda o <i>reachable workspace</i> (pontos alcançáveis) e o
+            <i>dexterous workspace</i> (pontos alcançados com orientação arbitrária), de modo que
+          </p>
+          <div class="eq">
+            <span class="v">𝒲</span><sub>dexterous</sub> ⊆ <span class="v">𝒲</span><sub>reachable</sub>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 10 · Espaço de trabalho">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">fkine: de <span class="v">C</span> para <span class="v">W</span></span>
+              <span class="h">mude os elos e os limites de junta</span>
+            </div>
+            <div class="demo-body">
+              <div class="sliders">
+                <div class="sld">
+                  <label for="wsL1">comprimento <span class="v">L</span>₁</label>
+                  <input type="range" id="wsL1" min="0.2" max="1.2" step="0.01" value="0.85">
+                  <output id="wsL1Out">0,85</output>
+                </div>
+                <div class="sld">
+                  <label for="wsL2">comprimento <span class="v">L</span>₂</label>
+                  <input type="range" id="wsL2" min="0.2" max="1.2" step="0.01" value="0.55">
+                  <output id="wsL2Out">0,55</output>
+                </div>
+                <div class="sld">
+                  <label for="wsLim1">limite |θ₁| ≤</label>
+                  <input type="range" id="wsLim1" min="15" max="180" step="1" value="180">
+                  <output id="wsLim1Out">180°</output>
+                </div>
+                <div class="sld">
+                  <label for="wsLim">limite |θ₂| ≤</label>
+                  <input type="range" id="wsLim" min="15" max="180" step="1" value="180">
+                  <output id="wsLimOut">180°</output>
+                </div>
+              </div>
+              <canvas class="plot" id="wsCanvas" aria-label="Espaço de trabalho alcançável de um braço de dois elos, mostrado como uma região preenchida"></canvas>
+              <div class="readout">
+                <div><span class="k">raio máximo</span><span class="val tar" id="wsMax">—</span></div>
+                <div><span class="k">raio mínimo</span><span class="val tar" id="wsMin">—</span></div>
+                <div><span class="k">área alcançável</span><span class="val" id="wsArea">—</span></div>
+              </div>
+              <div class="verdict ok" id="wsMsg"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 10 · Espaço de trabalho">
+          <div class="fig-grid">
+            <figure>
+              <img src="./media/workspace.png" alt="Quatro exemplos de espaço de trabalho de manipuladores">
+              <figcaption>Espaços de trabalho de diferentes estruturas.</figcaption>
+            </figure>
+            <figure>
+              <img src="./media/scara_conf_space.png" alt="Robô SCARA com as variáveis de junta e a pose do efetuador">
+              <figcaption>SCARA: <span class="v">q</span> = (θ₁, θ₂, θ₃, θ₄) leva a
+              (<span class="v">x</span>, <span class="v">y</span>, <span class="v">z</span>, φ).</figcaption>
+            </figure>
+          </div>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 6 · individual — 4 min</span>
+            <p>
+              Um braço planar 2R tem <span class="v">L</span>₁ = 2 e <span class="v">L</span>₂ = 1,
+              sem limites de junta. <strong>(a)</strong> Descreva
+              <span class="v">𝒲</span><sub>reachable</sub>. <strong>(b)</strong> Quantas soluções
+              de cinemática inversa existem para um ponto no interior?
+              <strong>(c)</strong> E para um ponto na borda externa?
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p><strong>(a)</strong> O anel <span class="res">1 ≤ r ≤ 3</span>, com
+              <span class="v">r</span> = √(<span class="v">x</span>² + <span class="v">y</span>²).
+              O buraco central existe porque <span class="v">L</span>₁ ≠ <span class="v">L</span>₂.</p>
+              <p><strong>(b)</strong> <span class="res">2</span> soluções — cotovelo para cima e
+              para baixo (a demo do § 02).</p>
+              <p><strong>(c)</strong> <span class="res">1</span> solução: o braço fica esticado,
+              θ₂ = 0, e as duas soluções colapsam numa só. É uma
+              <strong>singularidade</strong> — assunto de cinemática diferencial.</p>
+            </div>
+          </div>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 7 · desafio — 5 min</span>
+            <p>
+              Para o mesmo braço 2R do exercício anterior, o que é o
+              <span class="v">𝒲</span><sub>dexterous</sub> se o “efetuador” for a ponta do
+              segundo elo com orientação livre? E se acrescentarmos uma terceira junta
+              rotacional na ponta (3R planar, <span class="v">L</span>₃ = 0,5)?
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p>No 2R, a tarefa no plano tem 3 dof (<span class="v">x</span>,
+              <span class="v">y</span>, orientação) e o robô só tem 2: escolhida a posição,
+              a orientação já está determinada. Logo
+              <span class="res">𝒲<sub>dexterous</sub> = ∅</span>.</p>
+              <p>Com o 3R planar, os 3 dof do robô igualam os 3 dof da tarefa: o
+              <i>dexterous workspace</i> passa a ser o anel que a ponta do segundo elo alcança
+              recuado de <span class="v">L</span>₃, ou seja
+              <span class="res">1,5 ≤ r ≤ 2,5</span> — dentro dele qualquer orientação é possível.</p>
+              <p>Moral: <i>dexterous</i> exige dof sobrando em relação à tarefa.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 11 ============ -->
+    <section id="sintese">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 11 · Síntese">
+          <div class="sec-head">
+            <span class="n">§ 11</span>
+            <h2>Síntese</h2>
+            <span class="sub">O que levar da aula</span>
+          </div>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead>
+                <tr><th>Sistema</th><th>dof</th><th><span class="v">C</span>-space</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Ponto no plano</td><td class="p">2</td><td class="q">ℝ²</td></tr>
+                <tr><td>Corpo rígido no plano</td><td class="p">3</td><td class="q">ℝ² × S¹ = SE(2)</td></tr>
+                <tr><td>Corpo rígido no espaço</td><td class="p">6</td><td class="q">SE(3)</td></tr>
+                <tr><td>Braço 2R planar</td><td class="p">2</td><td class="q">S¹ × S¹ = T²</td></tr>
+                <tr><td>Braço 6R espacial</td><td class="p">6</td><td class="q">T⁶</td></tr>
+                <tr><td>Quatro barras</td><td class="p">1</td><td class="q">S¹</td></tr>
+                <tr><td>Plataforma de Stewart</td><td class="p">6</td><td class="q">subconjunto de SE(3)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>Configuração = descrição <strong>completa</strong> e <strong>mínima</strong>.</li>
+            <li>dof = variáveis − restrições independentes; Grübler empacota essa conta.</li>
+            <li>O <span class="v">C</span>-space tem topologia própria — bordas coladas,
+              buracos, obstáculos que viram manchas.</li>
+            <li>fkine leva <span class="v">𝒞</span> em <span class="v">𝒲</span>; o caminho de
+              volta é a cinemática inversa, e nem sempre é único.</li>
+          </ul>
+          <div class="note">
+            <span class="lab">Próxima aula</span>
+            <p>Para formalizar tudo isso precisamos descrever posição e orientação com precisão:
+            começaremos <strong>representação espacial</strong> (movimento de corpos rígidos).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="hud" id="hud">
+  <span class="bar" id="hudBar"></span>
+  <span class="where" id="hudWhere"></span>
+  <span class="count" id="hudCount"></span>
+  <span class="sep"></span>
+  <button type="button" id="hudZoomOut" aria-label="Diminuir fonte">A−</button>
+  <span class="zoom" id="hudZoom">100%</span>
+  <button type="button" id="hudZoomIn" aria-label="Aumentar fonte">A+</button>
+  <span class="sep"></span>
+  <button type="button" id="hudPrev" aria-label="Slide anterior">←</button>
+  <button type="button" id="hudNext" aria-label="Próximo slide">→</button>
+  <button type="button" id="hudExit">Sair</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var TAU = Math.PI * 2;
+
+  function css(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
+  function $(id) { return document.getElementById(id); }
+  function num(x, d) { return x.toFixed(d === undefined ? 2 : d).replace(".", ","); }
+  function deg(r) { return Math.round(r * 180 / Math.PI); }
+
+  function wireSeg(id, cb) {
+    var el = $(id);
+    if (!el) return;
+    el.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button[data-k]");
+      if (!b) return;
+      Array.prototype.forEach.call(el.querySelectorAll("button[data-k]"), function (x) {
+        x.setAttribute("aria-pressed", String(x === b));
+      });
+      cb(b.getAttribute("data-k"));
+    });
+  }
+
+  function wireSld(id, outId, fmt, cb) {
+    var el = $(id), out = $(outId);
+    function upd() { out.textContent = fmt(parseFloat(el.value)); cb(parseFloat(el.value)); }
+    el.addEventListener("input", upd);
+    upd();
+  }
+
+  /* Devolve null quando o canvas não tem caixa de layout (slide oculto).
+     Sem isso o buffer encolheria para 1px e o CSS o esticaria depois,
+     virando um bloco sólido — acontece, por exemplo, quando a resolução
+     muda ao plugar o projetor no meio da apresentação. */
+  function fit(canvas) {
+    var r = canvas.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return null;
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, r.width, r.height);
+    return { ctx: ctx, w: r.width, h: r.height };
+  }
+
+  /* Câmera: mundo (metros, y para cima) → pixels. */
+  function cam(f, cx, cy, span) {
+    var s = Math.min(f.w / span, f.h / (span * 0.62));
+    return {
+      s: s,
+      x: function (X) { return f.w / 2 + (X - cx) * s; },
+      y: function (Y) { return f.h / 2 - (Y - cy) * s; },
+      inv: function (px, py) { return [cx + (px - f.w / 2) / s, cy - (py - f.h / 2) / s]; }
+    };
+  }
+
+  function drawArm(ctx, c, t1, t2, L1, L2, color, width, alpha) {
+    var p1 = [L1 * Math.cos(t1), L1 * Math.sin(t1)];
+    var p2 = [p1[0] + L2 * Math.cos(t1 + t2), p1[1] + L2 * Math.sin(t1 + t2)];
+    ctx.save();
+    ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+    ctx.strokeStyle = color; ctx.lineWidth = width || 4; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(c.x(0), c.y(0)); ctx.lineTo(c.x(p1[0]), c.y(p1[1])); ctx.lineTo(c.x(p2[0]), c.y(p2[1]));
+    ctx.stroke();
+    ctx.fillStyle = color;
+    [[0, 0], p1].forEach(function (p) {
+      ctx.beginPath(); ctx.arc(c.x(p[0]), c.y(p[1]), (width || 4) * 0.75, 0, TAU); ctx.fill();
+    });
+    ctx.beginPath(); ctx.arc(c.x(p2[0]), c.y(p2[1]), (width || 4) * 0.95, 0, TAU); ctx.fill();
+    ctx.restore();
+    return { p1: p1, p2: p2 };
+  }
+
+  function grid(ctx, f, c, step) {
+    ctx.save();
+    ctx.strokeStyle = css("--rule-soft"); ctx.lineWidth = 1;
+    var lim = 4;
+    for (var i = -lim; i <= lim; i++) {
+      var X = c.x(i * step), Y = c.y(i * step);
+      ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, f.h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, Y); ctx.lineTo(f.w, Y); ctx.stroke();
+    }
+    ctx.strokeStyle = css("--rule"); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(0, c.y(0)); ctx.lineTo(f.w, c.y(0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(c.x(0), 0); ctx.lineTo(c.x(0), f.h); ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------------- tema ---------------- */
+  var themeBtn = $("themeBtn");
+  var modes = ["auto", "light", "dark"];
+  var labels = { auto: "Tema: automático", light: "Tema: claro", dark: "Tema: escuro" };
+  var mi = 0;
+  themeBtn.addEventListener("click", function () {
+    mi = (mi + 1) % modes.length;
+    var m = modes[mi];
+    if (m === "auto") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", m);
+    themeBtn.textContent = labels[m];
+    obsDirty = true;
+    redrawAll();
+  });
+
+  /* ---------------- capa ---------------- */
+  var heroCanvas = $("heroCanvas");
+  var heroPath = [];
+  (function buildHero() {
+    /* razão irracional entre as duas juntas: a trajetória cobre o toro
+       sem se fechar, e o rastro preenche o anel no espaço de trabalho */
+    for (var i = 0; i <= 2400; i++) {
+      var t = i / 2400;
+      heroPath.push([t * TAU * 1.0 + 0.6, t * TAU * 9.7 + 1.1]);
+    }
+  })();
+
+  function drawHero(progress) {
+    var f = fit(heroCanvas);
+    if (!f) return;
+    var ctx = f.ctx, w = f.w, h = f.h;
+    var pad = 8, side = Math.max(30, h - 2 * pad);
+    var sqX = w - side - pad, sqY = pad;
+    var L1 = 0.62, L2 = 0.42;
+    var c = cam({ w: Math.min(w - side - 3 * pad, w * 0.62), h: h }, 0, 0, 2.9);
+    c.x = (function (base) { return function (X) { return base(X); }; })(c.x);
+
+    var n = Math.max(2, Math.floor(heroPath.length * progress));
+
+    /* trilha do efetuador (espaço de trabalho) */
+    ctx.strokeStyle = css("--tarefa"); ctx.globalAlpha = .22; ctx.lineWidth = .8;
+    ctx.beginPath();
+    for (var i = 0; i < n; i++) {
+      var q = heroPath[i];
+      var X = L1 * Math.cos(q[0]) + L2 * Math.cos(q[0] + q[1]);
+      var Y = L1 * Math.sin(q[0]) + L2 * Math.sin(q[0] + q[1]);
+      if (i === 0) ctx.moveTo(c.x(X), c.y(Y)); else ctx.lineTo(c.x(X), c.y(Y));
+    }
+    ctx.stroke(); ctx.globalAlpha = 1;
+
+    var cur = heroPath[n - 1];
+    drawArm(ctx, c, cur[0], cur[1], L1, L2, css("--ink"), 3.2, .9);
+
+    /* quadrado do C-space */
+    ctx.strokeStyle = css("--rule"); ctx.lineWidth = 1;
+    ctx.strokeRect(sqX, sqY, side, side);
+    ctx.strokeStyle = css("--junta"); ctx.globalAlpha = .35; ctx.lineWidth = .8;
+    ctx.beginPath();
+    var prev = null;
+    for (i = 0; i < n; i++) {
+      var a = ((heroPath[i][0] % TAU) + TAU) % TAU, b = ((heroPath[i][1] % TAU) + TAU) % TAU;
+      var px = sqX + (a / TAU) * side, py = sqY + side - (b / TAU) * side;
+      if (!prev || Math.abs(px - prev[0]) > side * .5 || Math.abs(py - prev[1]) > side * .5) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+      prev = [px, py];
+    }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    if (prev) {
+      ctx.fillStyle = css("--junta");
+      ctx.beginPath(); ctx.arc(prev[0], prev[1], 3, 0, TAU); ctx.fill();
+    }
+  }
+
+  var heroP = reduce ? 1 : 0;
+  function heroTick() {
+    if (heroP < 1) { heroP = Math.min(1, heroP + .004); drawHero(heroP); requestAnimationFrame(heroTick); }
+    else drawHero(1);
+  }
+
+  /* ---------------- §02 cinemática inversa: duas soluções ---------------- */
+  var ikCanvas = $("ikCanvas");
+  var IK_L1 = 1.0, IK_L2 = 0.62;
+  var ikTarget = [0.95, 0.55];
+  var ikMode = "ambos";
+  var ikAnimOn = false, ikPhase = 0;
+
+  function ik(x, y, sign) {
+    var r2 = x * x + y * y;
+    var c2 = (r2 - IK_L1 * IK_L1 - IK_L2 * IK_L2) / (2 * IK_L1 * IK_L2);
+    if (c2 > 1 || c2 < -1) return null;
+    var t2 = sign * Math.acos(c2);
+    var t1 = Math.atan2(y, x) - Math.atan2(IK_L2 * Math.sin(t2), IK_L1 + IK_L2 * Math.cos(t2));
+    return [t1, t2];
+  }
+
+  function drawIk() {
+    var f = fit(ikCanvas);
+    if (!f) return;
+    var ctx = f.ctx, c = cam(f, 0, .15, 4.0);
+    grid(ctx, f, c, 0.5);
+
+    /* anel alcançável */
+    var rmax = IK_L1 + IK_L2, rmin = Math.abs(IK_L1 - IK_L2);
+    ctx.save();
+    ctx.fillStyle = css("--tarefa"); ctx.globalAlpha = .1;
+    ctx.beginPath();
+    ctx.arc(c.x(0), c.y(0), rmax * c.s, 0, TAU);
+    ctx.arc(c.x(0), c.y(0), rmin * c.s, 0, TAU, true);
+    ctx.fill("evenodd");
+    ctx.globalAlpha = .55; ctx.strokeStyle = css("--tarefa"); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(c.x(0), c.y(0), rmax * c.s, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc(c.x(0), c.y(0), rmin * c.s, 0, TAU); ctx.stroke();
+    ctx.restore();
+
+    var up = ik(ikTarget[0], ikTarget[1], -1);
+    var dn = ik(ikTarget[0], ikTarget[1], 1);
+    var ok = !!up;
+
+    if (ok) {
+      if (ikMode !== "baixo") drawArm(ctx, c, up[0], up[1], IK_L1, IK_L2, css("--junta"), 5, ikMode === "ambos" ? .9 : 1);
+      if (ikMode !== "cima") drawArm(ctx, c, dn[0], dn[1], IK_L1, IK_L2, css("--ink-mute"), 5, ikMode === "ambos" ? .75 : 1);
+    }
+
+    /* alvo */
+    ctx.strokeStyle = css("--tarefa"); ctx.lineWidth = 2;
+    var tx = c.x(ikTarget[0]), ty = c.y(ikTarget[1]);
+    ctx.beginPath(); ctx.arc(tx, ty, 8, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(tx - 12, ty); ctx.lineTo(tx + 12, ty);
+    ctx.moveTo(tx, ty - 12); ctx.lineTo(tx, ty + 12); ctx.stroke();
+
+    $("ikXY").textContent = "(" + num(ikTarget[0]) + " ; " + num(ikTarget[1]) + ")";
+    $("ikA").textContent = ok ? "(" + deg(up[0]) + "° ; " + deg(up[1]) + "°)" : "—";
+    $("ikB").textContent = ok ? "(" + deg(dn[0]) + "° ; " + deg(dn[1]) + "°)" : "—";
+    var msg = $("ikMsg");
+    if (!ok) {
+      msg.className = "verdict bad";
+      msg.textContent = "Alvo fora do espaço de trabalho: nenhuma configuração alcança este ponto.";
+    } else if (Math.abs(up[1] - dn[1]) < 0.06) {
+      msg.className = "verdict bad";
+      msg.textContent = "Na borda do anel as duas soluções colapsam numa só — isso é uma singularidade.";
+    } else {
+      msg.className = "verdict ok";
+      msg.textContent = "Mesmo ponto no espaço de trabalho, dois pontos distintos no espaço de configuração.";
+    }
+  }
+
+  (function wireIk() {
+    var dragging = false;
+    function setFromEvent(ev) {
+      var f = { w: ikCanvas.getBoundingClientRect().width, h: ikCanvas.getBoundingClientRect().height };
+      if (f.w < 2) return;
+      var c = cam(f, 0, .15, 4.0);
+      var r = ikCanvas.getBoundingClientRect();
+      var p = c.inv(ev.clientX - r.left, ev.clientY - r.top);
+      var rr = Math.hypot(p[0], p[1]);
+      var rmax = IK_L1 + IK_L2 - 0.001, rmin = Math.abs(IK_L1 - IK_L2) + 0.001;
+      if (rr > rmax) { p[0] *= rmax / rr; p[1] *= rmax / rr; }
+      if (rr < rmin) { var k = rr < 1e-6 ? 0 : rmin / rr; p[0] *= k; p[1] *= k; if (rr < 1e-6) p = [rmin, 0]; }
+      ikTarget = p;
+      drawIk();
+    }
+    ikCanvas.addEventListener("pointerdown", function (ev) {
+      dragging = true; ikAnimOn = false; $("ikAnim").textContent = "Passear pelo anel";
+      ikCanvas.setPointerCapture(ev.pointerId); setFromEvent(ev);
+    });
+    ikCanvas.addEventListener("pointermove", function (ev) { if (dragging) setFromEvent(ev); });
+    ikCanvas.addEventListener("pointerup", function () { dragging = false; });
+    ikCanvas.addEventListener("pointercancel", function () { dragging = false; });
+
+    wireSeg("ikSeg", function (k) { ikMode = k; drawIk(); });
+
+    $("ikAnim").addEventListener("click", function () {
+      ikAnimOn = !ikAnimOn;
+      this.textContent = ikAnimOn ? "Parar" : "Passear pelo anel";
+      if (ikAnimOn) ikTick();
+    });
+    function ikTick() {
+      if (!ikAnimOn) return;
+      ikPhase += 0.012;
+      var rr = 0.95 + 0.45 * Math.sin(ikPhase * 0.7);
+      ikTarget = [rr * Math.cos(ikPhase), 0.25 + rr * 0.55 * Math.sin(ikPhase * 1.3)];
+      drawIk();
+      requestAnimationFrame(ikTick);
+    }
+  })();
+
+  /* ---------------- §03 preço de guardar todos os pontos ---------------- */
+  var ptsCanvas = $("ptsCanvas");
+  var ptsN = 60;
+
+  function drawPts() {
+    var f = fit(ptsCanvas);
+    if (!f) return;
+    var ctx = f.ctx, c = cam(f, 0.15, .25, 3.2);
+    var L1 = 0.95, L2 = 0.7, t1 = 0.6, t2 = -1.0;
+    var p1 = [L1 * Math.cos(t1), L1 * Math.sin(t1)];
+    var p2 = [p1[0] + L2 * Math.cos(t1 + t2), p1[1] + L2 * Math.sin(t1 + t2)];
+
+    ctx.strokeStyle = css("--rule"); ctx.lineWidth = 10; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(c.x(0), c.y(0)); ctx.lineTo(c.x(p1[0]), c.y(p1[1])); ctx.lineTo(c.x(p2[0]), c.y(p2[1]));
+    ctx.stroke();
+
+    var half = Math.floor(ptsN / 2);
+    ctx.fillStyle = css("--alerta");
+    var rad = Math.max(0.6, Math.min(2.6, 60 / Math.sqrt(ptsN)));
+    for (var i = 0; i < ptsN; i++) {
+      var u, ax, ay, bx, by;
+      if (i < half) { u = i / Math.max(1, half - 1); ax = 0; ay = 0; bx = p1[0]; by = p1[1]; }
+      else { u = (i - half) / Math.max(1, ptsN - half - 1); ax = p1[0]; ay = p1[1]; bx = p2[0]; by = p2[1]; }
+      var hash = Math.sin((i + 1) * 12.9898) * 43758.5453;
+      var jitter = (hash - Math.floor(hash)) - 0.5;
+      var nx = -(by - ay), ny = (bx - ax), nl = Math.hypot(nx, ny) || 1;
+      var off = jitter * 0.07;
+      var X = ax + u * (bx - ax) + (nx / nl) * off;
+      var Y = ay + u * (by - ay) + (ny / nl) * off;
+      ctx.beginPath(); ctx.arc(c.x(X), c.y(Y), rad, 0, TAU); ctx.fill();
+    }
+
+    /* duas juntas em destaque */
+    ctx.fillStyle = css("--junta");
+    [[0, 0], p1].forEach(function (p) {
+      ctx.beginPath(); ctx.arc(c.x(p[0]), c.y(p[1]), 6, 0, TAU); ctx.fill();
+    });
+
+    var bytesPts = ptsN * 2 * 8, bytesQ = 16;
+    var maxB = 1200 * 2 * 8;
+    $("barPts").style.width = (bytesPts / maxB * 100) + "%";
+    $("barQ").style.width = Math.max(0.6, bytesQ / maxB * 100) + "%";
+    $("numPts").textContent = bytesPts >= 1024 ? num(bytesPts / 1024, 1) + " kB" : bytesPts + " B";
+    $("ptsVars").textContent = String(ptsN * 2);
+    $("ptsRatio").textContent = ptsN + "×";
+  }
+
+  wireSld("ptsN", "ptsNOut", function (v) { return String(v); }, function (v) { ptsN = v; drawPts(); });
+
+  /* ---------------- §05 moeda no plano ---------------- */
+  var coinCanvas = $("coinCanvas");
+  var coin = { x: -0.25, y: 0.05, t: 20 * Math.PI / 180, mode: "a" };
+  /* pontos no referencial do corpo */
+  var CB = { A: [0, 0], B: [0.55, 0], C: [0.18, 0.44] };
+
+  function coinWorld(p) {
+    var ct = Math.cos(coin.t), st = Math.sin(coin.t);
+    return [coin.x + ct * p[0] - st * p[1], coin.y + st * p[0] + ct * p[1]];
+  }
+
+  function drawCoin() {
+    var f = fit(coinCanvas);
+    if (!f) return;
+    var ctx = f.ctx, c = cam(f, 0, 0, 3.4);
+    grid(ctx, f, c, 0.5);
+
+    var A = coinWorld(CB.A), B = coinWorld(CB.B), C = coinWorld(CB.C);
+    var centro = coinWorld([0.24, 0.15]);
+
+    /* moeda */
+    ctx.save();
+    ctx.fillStyle = css("--surface-2"); ctx.strokeStyle = css("--ink-mute"); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(c.x(centro[0]), c.y(centro[1]), 0.52 * c.s, 0, TAU);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    var showB = coin.mode !== "a", showC = coin.mode === "abc";
+
+    /* restrições como segmentos */
+    ctx.strokeStyle = css("--alerta"); ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+    function seg(P, Q) { ctx.beginPath(); ctx.moveTo(c.x(P[0]), c.y(P[1])); ctx.lineTo(c.x(Q[0]), c.y(Q[1])); ctx.stroke(); }
+    if (showB) seg(A, B);
+    if (showC) { seg(A, C); seg(B, C); }
+    ctx.setLineDash([]);
+
+    /* pontos */
+    ctx.font = "600 13px " + css("--sans");
+    function pt(P, lab, on) {
+      ctx.fillStyle = on ? css("--junta") : css("--rule");
+      ctx.beginPath(); ctx.arc(c.x(P[0]), c.y(P[1]), 5.5, 0, TAU); ctx.fill();
+      if (on) {
+        ctx.fillStyle = css("--ink");
+        ctx.fillText(lab, c.x(P[0]) + 9, c.y(P[1]) - 8);
+      }
+    }
+    pt(A, "A", true); pt(B, "B", showB); pt(C, "C", showC);
+
+    var dAB = Math.hypot(A[0] - B[0], A[1] - B[1]);
+    var dAC = Math.hypot(A[0] - C[0], A[1] - C[1]);
+    var dBC = Math.hypot(B[0] - C[0], B[1] - C[1]);
+
+    var info = {
+      a:   { v: 2, e: 0, d: "—",
+             m: ["bad", "Posição de A definida, mas a moeda pode girar em torno dele: representação incompleta."] },
+      ab:  { v: 4, e: 1, d: "d(A,B) = " + num(dAB, 3),
+             m: ["ok", "Uma restrição apareceu: mova a moeda como quiser, d(A,B) não muda. dof = 4 − 1 = 3."] },
+      abc: { v: 6, e: 3, d: "d(A,B) = " + num(dAB, 3) + " · d(A,C) = " + num(dAC, 3) + " · d(B,C) = " + num(dBC, 3),
+             m: ["ok", "Seis variáveis, três restrições: dof = 3. É o (x, y, θ) que queríamos desde o começo."] }
+    }[coin.mode];
+
+    $("coinVars").textContent = String(info.v);
+    $("coinEqs").textContent = String(info.e);
+    $("coinDof").textContent = String(info.v - info.e);
+    $("coinDist").textContent = info.d;
+    var msg = $("coinMsg");
+    msg.className = "verdict " + info.m[0];
+    msg.textContent = info.m[1];
+  }
+
+  wireSeg("coinSeg", function (k) { coin.mode = k; drawCoin(); });
+  wireSld("coinX", "coinXOut", function (v) { return num(v); }, function (v) { coin.x = v; drawCoin(); });
+  wireSld("coinY", "coinYOut", function (v) { return num(v); }, function (v) { coin.y = v; drawCoin(); });
+  wireSld("coinT", "coinTOut", function (v) { return v + "°"; }, function (v) { coin.t = v * Math.PI / 180; drawCoin(); });
+
+  /* ---------------- §08 Grübler ---------------- */
+  var gruM = 3;
+  var gruIds = ["gruR", "gruP", "gruH", "gruC", "gruU", "gruS"];
+  var gruPresets = {
+    quatro:  { m: 3, N: 4,  R: 4, P: 0, H: 0, C: 0, U: 0, S: 0, txt: "Quatro barras: 1 dof — um motor basta." },
+    biela:   { m: 3, N: 4,  R: 3, P: 1, H: 0, C: 0, U: 0, S: 0, txt: "Biela-manivela: 1 dof — rotação vira translação." },
+    cinco:   { m: 3, N: 5,  R: 5, P: 0, H: 0, C: 0, U: 0, S: 0, txt: "Cinco barras: 2 dof — dois motores na base movem o ponto no plano." },
+    braco3r: { m: 3, N: 4,  R: 3, P: 0, H: 0, C: 0, U: 0, S: 0, txt: "Cadeia aberta planar 3R: 3 dof — x, y e orientação." },
+    braco6r: { m: 6, N: 7,  R: 6, P: 0, H: 0, C: 0, U: 0, S: 0, txt: "Cadeia aberta espacial 6R: 6 dof — pose completa em SE(3)." },
+    stewart: { m: 6, N: 14, R: 0, P: 6, H: 0, C: 0, U: 6, S: 6, txt: "Plataforma de Stewart: 6 dof com 6 atuadores prismáticos." }
+  };
+
+  function gruCounts() {
+    return {
+      R: parseInt($("gruR").value, 10) || 0, P: parseInt($("gruP").value, 10) || 0,
+      H: parseInt($("gruH").value, 10) || 0, C: parseInt($("gruC").value, 10) || 0,
+      U: parseInt($("gruU").value, 10) || 0, S: parseInt($("gruS").value, 10) || 0
+    };
+  }
+
+  function gruUpdate(txt) {
+    var N = Math.max(1, parseInt($("gruN").value, 10) || 1);
+    var k = gruCounts();
+    var J = k.R + k.P + k.H + k.C + k.U + k.S;
+    var sf = k.R + k.P + k.H + 2 * k.C + 2 * k.U + 3 * k.S;
+    var sc = gruM * J - sf;
+    var dof = gruM * (N - 1 - J) + sf;
+
+    $("gruJ").textContent = String(J);
+    $("gruF").textContent = String(sf);
+    $("gruC2").textContent = String(sc);
+    $("gruDof").textContent = String(dof);
+    /* usa o sinal de menos tipográfico, não o hífen */
+    function sig(x) { return String(x).replace("-", "−"); }
+    $("gruEq").innerHTML =
+      "dof = " + gruM + "(" + N + " − 1 − " + J + ") + " + sf + " = " +
+      sig(gruM * (N - 1 - J)) + " + " + sf + " = <b>" + sig(dof) + "</b>";
+
+    var msg = $("gruMsg");
+    if (dof < 0) {
+      msg.className = "verdict bad";
+      msg.textContent = "dof negativo: há restrições redundantes. A estrutura é sobrerrestringida (ou o modelo tem simetria que Grübler não enxerga).";
+    } else if (dof === 0) {
+      msg.className = "verdict bad";
+      msg.textContent = "dof = 0: estrutura rígida, não é um mecanismo.";
+    } else {
+      msg.className = "verdict ok";
+      msg.textContent = txt || ("Mecanismo com " + dof + " dof — precisa de " + dof + " atuador(es) para ser controlado por completo.");
+    }
+  }
+
+  function gruSetM(m) {
+    gruM = m;
+    /* juntas H, C, U e S não têm equivalente em mecanismos planares */
+    ["gruH", "gruC", "gruU", "gruS"].forEach(function (id) {
+      var el = $(id);
+      el.disabled = (m === 3);
+      if (m === 3) el.value = 0;
+    });
+    gruUpdate();
+  }
+
+  wireSeg("gruSeg", function (k) { gruSetM(parseInt(k, 10)); });
+  $("gruN").addEventListener("input", function () { gruUpdate(); });
+  gruIds.forEach(function (id) { $(id).addEventListener("input", function () { gruUpdate(); }); });
+
+  $("gruPresets").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-preset]");
+    if (!b) return;
+    var p = gruPresets[b.getAttribute("data-preset")];
+    Array.prototype.forEach.call($("gruSeg").querySelectorAll("button[data-k]"), function (x) {
+      x.setAttribute("aria-pressed", String(parseInt(x.getAttribute("data-k"), 10) === p.m));
+    });
+    gruM = p.m;
+    ["gruH", "gruC", "gruU", "gruS"].forEach(function (id) { $(id).disabled = (p.m === 3); });
+    $("gruN").value = p.N;
+    $("gruR").value = p.R; $("gruP").value = p.P; $("gruH").value = p.H;
+    $("gruC").value = p.C; $("gruU").value = p.U; $("gruS").value = p.S;
+    gruUpdate(p.txt);
+  });
+
+  /* ---------------- §09 toro do 2R ---------------- */
+  var torArm = $("torArm"), torSpace = $("torSpace");
+  var tor = { t1: 40 * Math.PI / 180, t2: 60 * Math.PI / 180 };
+  var torTrail = [];
+  var torRunning = false, torPhase = 0;
+  var TOR_L1 = 0.9, TOR_L2 = 0.62;
+
+  function drawTorArm() {
+    var f = fit(torArm);
+    if (!f) return;
+    var ctx = f.ctx, c = cam(f, 0, 0, 3.6);
+    grid(ctx, f, c, 0.5);
+    ctx.save();
+    ctx.strokeStyle = css("--tarefa"); ctx.globalAlpha = .35; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    torTrail.forEach(function (q, i) {
+      var X = TOR_L1 * Math.cos(q[0]) + TOR_L2 * Math.cos(q[0] + q[1]);
+      var Y = TOR_L1 * Math.sin(q[0]) + TOR_L2 * Math.sin(q[0] + q[1]);
+      if (i === 0) ctx.moveTo(c.x(X), c.y(Y)); else ctx.lineTo(c.x(X), c.y(Y));
+    });
+    ctx.stroke(); ctx.restore();
+    drawArm(ctx, c, tor.t1, tor.t2, TOR_L1, TOR_L2, css("--ink"), 5);
+  }
+
+  /* quadrado com as bordas identificadas: setas simples nas quatro bordas */
+  function drawCSquare(ctx, f, pad, opts) {
+    var side = Math.min(f.w, f.h) - 2 * pad;
+    var x0 = (f.w - side) / 2, y0 = (f.h - side) / 2;
+    ctx.strokeStyle = css("--rule"); ctx.lineWidth = 1;
+    ctx.strokeRect(x0, y0, side, side);
+    if (opts && opts.arrows) {
+      ctx.strokeStyle = css("--junta"); ctx.lineWidth = 2;
+      var m = side / 2;
+      /* mesma convenção do livro (MR): seta simples nas bordas horizontais
+         (θ₁ = 0 colado em θ₁ = 2π) e seta dupla nas verticais (θ₂). */
+      [y0, y0 + side].forEach(function (yb) {
+        ctx.beginPath(); ctx.moveTo(x0 + m - 15, yb); ctx.lineTo(x0 + m + 15, yb); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x0 + m + 8, yb - 5); ctx.lineTo(x0 + m + 15, yb); ctx.lineTo(x0 + m + 8, yb + 5);
+        ctx.stroke();
+      });
+      [x0, x0 + side].forEach(function (xb) {
+        ctx.beginPath(); ctx.moveTo(xb, y0 + m + 15); ctx.lineTo(xb, y0 + m - 15); ctx.stroke();
+        [0, 10].forEach(function (o) {
+          ctx.beginPath();
+          ctx.moveTo(xb - 5, y0 + m - 8 + o); ctx.lineTo(xb, y0 + m - 15 + o); ctx.lineTo(xb + 5, y0 + m - 8 + o);
+          ctx.stroke();
+        });
+      });
+    }
+    ctx.fillStyle = css("--ink-mute");
+    ctx.font = "11px " + css("--mono");
+    ctx.fillText("θ₁", x0 + side / 2 - 6, y0 + side + 16);
+    ctx.save();
+    ctx.translate(x0 - 12, y0 + side / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText("θ₂", -6, 0);
+    ctx.restore();
+    ctx.fillText("0", x0 - 4, y0 + side + 16);
+    ctx.fillText("2π", x0 + side - 8, y0 + side + 16);
+    return { x0: x0, y0: y0, side: side };
+  }
+
+  function drawTorSpace() {
+    var f = fit(torSpace);
+    if (!f) return;
+    var ctx = f.ctx;
+    var q = drawCSquare(ctx, f, 22, { arrows: true });
+    function px(a) { return q.x0 + (((a % TAU) + TAU) % TAU) / TAU * q.side; }
+    function py(b) { return q.y0 + q.side - (((b % TAU) + TAU) % TAU) / TAU * q.side; }
+
+    ctx.strokeStyle = css("--junta"); ctx.lineWidth = 1.6; ctx.globalAlpha = .6;
+    ctx.beginPath();
+    var prev = null;
+    torTrail.forEach(function (p) {
+      var X = px(p[0]), Y = py(p[1]);
+      if (!prev || Math.abs(X - prev[0]) > q.side * .5 || Math.abs(Y - prev[1]) > q.side * .5) ctx.moveTo(X, Y);
+      else ctx.lineTo(X, Y);
+      prev = [X, Y];
+    });
+    ctx.stroke(); ctx.globalAlpha = 1;
+
+    ctx.fillStyle = css("--junta");
+    ctx.beginPath(); ctx.arc(px(tor.t1), py(tor.t2), 5, 0, TAU); ctx.fill();
+  }
+
+  function drawTor() { drawTorArm(); drawTorSpace(); }
+
+  wireSld("torT1", "torT1Out", function (v) { return v + "°"; }, function (v) {
+    tor.t1 = v * Math.PI / 180; if (!torRunning) torTrail.push([tor.t1, tor.t2]); drawTor();
+  });
+  wireSld("torT2", "torT2Out", function (v) { return v + "°"; }, function (v) {
+    tor.t2 = v * Math.PI / 180; if (!torRunning) torTrail.push([tor.t1, tor.t2]); drawTor();
+  });
+  $("torClear").addEventListener("click", function () { torTrail = []; drawTor(); });
+  $("torRun").addEventListener("click", function () {
+    torRunning = !torRunning;
+    this.textContent = torRunning ? "Parar" : "Percorrer um caminho";
+    if (torRunning) torTick();
+  });
+  function torTick() {
+    if (!torRunning) return;
+    torPhase += 0.02;
+    tor.t1 = torPhase * 0.75;
+    tor.t2 = 1.1 + 1.9 * Math.sin(torPhase * 0.55);
+    torTrail.push([tor.t1, tor.t2]);
+    if (torTrail.length > 1400) torTrail.shift();
+    $("torT1").value = ((deg(tor.t1) % 360) + 360) % 360;
+    $("torT1Out").textContent = $("torT1").value + "°";
+    $("torT2").value = ((deg(tor.t2) % 360) + 360) % 360;
+    $("torT2Out").textContent = $("torT2").value + "°";
+    drawTor();
+    requestAnimationFrame(torTick);
+  }
+
+  /* ---------------- §09 C-obstáculo ---------------- */
+  var obsArm = $("obsArm"), obsSpace = $("obsSpace");
+  var obs = { x: 0.75, y: 0.45, r: 0.22, t1: 30 * Math.PI / 180, t2: 50 * Math.PI / 180 };
+  var OB_L1 = 0.9, OB_L2 = 0.62, LINK_R = 0.035;
+  var GRID = 128;
+  var obsMap = new Uint8Array(GRID * GRID);
+  var obsBuf = document.createElement("canvas");
+  obsBuf.width = GRID; obsBuf.height = GRID;
+  var obsDirty = true;
+
+  function segDist(px, py, ax, ay, bx, by) {
+    var vx = bx - ax, vy = by - ay;
+    var wx = px - ax, wy = py - ay;
+    var L2n = vx * vx + vy * vy;
+    var t = L2n < 1e-9 ? 0 : Math.max(0, Math.min(1, (wx * vx + wy * vy) / L2n));
+    return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+  }
+
+  function collides(t1, t2) {
+    var p1x = OB_L1 * Math.cos(t1), p1y = OB_L1 * Math.sin(t1);
+    var p2x = p1x + OB_L2 * Math.cos(t1 + t2), p2y = p1y + OB_L2 * Math.sin(t1 + t2);
+    var lim = obs.r + LINK_R;
+    if (segDist(obs.x, obs.y, 0, 0, p1x, p1y) < lim) return true;
+    if (segDist(obs.x, obs.y, p1x, p1y, p2x, p2y) < lim) return true;
+    return false;
+  }
+
+  function rebuildObsMap() {
+    var img = obsBuf.getContext("2d").createImageData(GRID, GRID);
+    var d = img.data, blocked = 0;
+    var col = css("--alerta");
+    var rgb = hex2rgb(col);
+    for (var j = 0; j < GRID; j++) {
+      var t2 = (1 - (j + .5) / GRID) * TAU;
+      for (var i = 0; i < GRID; i++) {
+        var t1 = ((i + .5) / GRID) * TAU;
+        var hit = collides(t1, t2);
+        obsMap[j * GRID + i] = hit ? 1 : 0;
+        var o = (j * GRID + i) * 4;
+        if (hit) { d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; d[o + 3] = 200; blocked++; }
+        else { d[o + 3] = 0; }
+      }
+    }
+    obsBuf.getContext("2d").putImageData(img, 0, 0);
+    $("obsFrac").textContent = Math.round(blocked / (GRID * GRID) * 100) + "%";
+    obsDirty = false;
+  }
+
+  function hex2rgb(h) {
+    h = h.replace("#", "").trim();
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    if (isNaN(n)) return [157, 51, 46];
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function drawObsArm() {
+    var f = fit(obsArm);
+    if (!f) return;
+    var ctx = f.ctx, c = cam(f, 0, 0, 3.6);
+    grid(ctx, f, c, 0.5);
+    var hit = collides(obs.t1, obs.t2);
+
+    ctx.fillStyle = css("--alerta"); ctx.globalAlpha = .35;
+    ctx.beginPath(); ctx.arc(c.x(obs.x), c.y(obs.y), obs.r * c.s, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = css("--alerta"); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(c.x(obs.x), c.y(obs.y), obs.r * c.s, 0, TAU); ctx.stroke();
+
+    drawArm(ctx, c, obs.t1, obs.t2, OB_L1, OB_L2, hit ? css("--alerta") : css("--ink"), 5);
+
+    $("obsFree").textContent = hit ? "em colisão" : "livre";
+    $("obsFree").style.color = hit ? css("--alerta") : css("--junta");
+  }
+
+  function drawObsSpace() {
+    var f = fit(obsSpace);
+    if (!f) return;
+    if (obsDirty) rebuildObsMap();
+    var ctx = f.ctx;
+    var q = drawCSquare(ctx, f, 22, { arrows: false });
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(obsBuf, q.x0, q.y0, q.side, q.side);
+    ctx.strokeStyle = css("--rule"); ctx.lineWidth = 1;
+    ctx.strokeRect(q.x0, q.y0, q.side, q.side);
+
+    var px = q.x0 + (((obs.t1 % TAU) + TAU) % TAU) / TAU * q.side;
+    var py = q.y0 + q.side - (((obs.t2 % TAU) + TAU) % TAU) / TAU * q.side;
+    ctx.fillStyle = collides(obs.t1, obs.t2) ? css("--alerta") : css("--junta");
+    ctx.beginPath(); ctx.arc(px, py, 5, 0, TAU); ctx.fill();
+    ctx.strokeStyle = css("--paper"); ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  function drawObs() { drawObsArm(); drawObsSpace(); }
+
+  (function wireObs() {
+    var dragging = false;
+    function setFromEvent(ev) {
+      var r = obsArm.getBoundingClientRect();
+      if (r.width < 2) return;
+      var c = cam({ w: r.width, h: r.height }, 0, 0, 3.6);
+      var p = c.inv(ev.clientX - r.left, ev.clientY - r.top);
+      obs.x = Math.max(-1.7, Math.min(1.7, p[0]));
+      obs.y = Math.max(-1.1, Math.min(1.1, p[1]));
+      obsDirty = true;
+      drawObs();
+    }
+    obsArm.addEventListener("pointerdown", function (ev) {
+      dragging = true; obsArm.setPointerCapture(ev.pointerId); setFromEvent(ev);
+    });
+    obsArm.addEventListener("pointermove", function (ev) { if (dragging) setFromEvent(ev); });
+    obsArm.addEventListener("pointerup", function () { dragging = false; });
+    obsArm.addEventListener("pointercancel", function () { dragging = false; });
+  })();
+
+  wireSld("obsT1", "obsT1Out", function (v) { return v + "°"; }, function (v) { obs.t1 = v * Math.PI / 180; drawObs(); });
+  wireSld("obsT2", "obsT2Out", function (v) { return v + "°"; }, function (v) { obs.t2 = v * Math.PI / 180; drawObs(); });
+  wireSld("obsR", "obsROut", function (v) { return num(v); }, function (v) { obs.r = v; obsDirty = true; drawObs(); });
+
+  /* ---------------- §10 espaço de trabalho ---------------- */
+  var wsCanvas = $("wsCanvas");
+  var ws = { L1: 0.85, L2: 0.55, lim1: 180, lim2: 180 };
+
+  function drawWs() {
+    var f = fit(wsCanvas);
+    if (!f) return;
+    var ctx = f.ctx, c = cam(f, 0, 0, 5.2);
+    grid(ctx, f, c, 0.5);
+
+    var rmax = ws.L1 + ws.L2;
+    var lim1 = ws.lim1 * Math.PI / 180, lim2 = ws.lim2 * Math.PI / 180;
+    var livre1 = ws.lim1 >= 180, livre2 = ws.lim2 >= 180;
+
+    if (livre1 && livre2) {
+      var rmin = Math.abs(ws.L1 - ws.L2);
+      ctx.save();
+      ctx.fillStyle = css("--tarefa"); ctx.globalAlpha = .22;
+      ctx.beginPath();
+      ctx.arc(c.x(0), c.y(0), rmax * c.s, 0, TAU);
+      ctx.arc(c.x(0), c.y(0), rmin * c.s, 0, TAU, true);
+      ctx.fill("evenodd");
+      ctx.restore();
+      $("wsMin").textContent = num(rmin);
+      $("wsArea").textContent = num(Math.PI * (rmax * rmax - rmin * rmin)) + " u²";
+    } else {
+      /* sem forma fechada: varre (θ₁, θ₂) e marca as células alcançadas */
+      var G = 120, cell = 2 * rmax / G, occ = new Uint8Array(G * G);
+      var N1 = 440, N2 = 240, rmn = Infinity, hits = 0;
+      for (var i = 0; i <= N1; i++) {
+        var t1 = -lim1 + (i / N1) * 2 * lim1;
+        for (var j = 0; j <= N2; j++) {
+          var t2 = -lim2 + (j / N2) * 2 * lim2;
+          var X = ws.L1 * Math.cos(t1) + ws.L2 * Math.cos(t1 + t2);
+          var Y = ws.L1 * Math.sin(t1) + ws.L2 * Math.sin(t1 + t2);
+          var rr = Math.hypot(X, Y);
+          if (rr < rmn) rmn = rr;
+          var gx = Math.floor((X + rmax) / cell), gy = Math.floor((Y + rmax) / cell);
+          if (gx >= 0 && gx < G && gy >= 0 && gy < G && !occ[gy * G + gx]) {
+            occ[gy * G + gx] = 1; hits++;
+          }
+        }
+      }
+      ctx.fillStyle = css("--tarefa"); ctx.globalAlpha = .28;
+      for (var k = 0; k < occ.length; k++) {
+        if (!occ[k]) continue;
+        var cxw = -rmax + (k % G + .5) * cell, cyw = -rmax + (Math.floor(k / G) + .5) * cell;
+        var px = c.x(cxw - cell / 2), py = c.y(cyw + cell / 2);
+        ctx.fillRect(px, py, cell * c.s + 1, cell * c.s + 1);
+      }
+      ctx.globalAlpha = 1;
+      $("wsMin").textContent = num(rmn);
+      $("wsArea").textContent = "≈ " + num(hits * cell * cell) + " u²";
+    }
+
+    ctx.strokeStyle = css("--tarefa"); ctx.lineWidth = 1.2; ctx.globalAlpha = .6;
+    ctx.beginPath(); ctx.arc(c.x(0), c.y(0), rmax * c.s, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    /* uma configuração de exemplo, sempre dentro dos limites */
+    drawArm(ctx, c, Math.min(0.65, lim1), -Math.min(lim2, 1.15), ws.L1, ws.L2, css("--ink"), 4.5);
+
+    $("wsMax").textContent = num(rmax);
+    var msg = $("wsMsg");
+    if (livre1 && livre2 && Math.abs(ws.L1 - ws.L2) < 0.02) {
+      msg.className = "verdict ok";
+      msg.textContent = "L₁ = L₂: o buraco central desaparece e o alcançável vira um disco cheio.";
+    } else if (livre1 && livre2) {
+      msg.className = "verdict ok";
+      msg.textContent = "Sem limites de junta, 𝒲 é o anel |L₁ − L₂| ≤ r ≤ L₁ + L₂.";
+    } else if (livre1) {
+      msg.className = "verdict ok";
+      msg.textContent = "Limitar só θ₂ mantém o anel — θ₁ ainda dá a volta completa —, mas o buraco central cresce: r mínimo = √(L₁² + L₂² + 2L₁L₂cos θ₂ᵐᵃˣ).";
+    } else {
+      msg.className = "verdict bad";
+      msg.textContent = "Com θ₁ limitado, 𝒲 deixa de ter simetria de revolução e vira uma fatia. Limites de junta mudam a forma de 𝒲 — e recortam 𝒞, que deixa de ser o toro inteiro.";
+    }
+  }
+
+  wireSld("wsL1", "wsL1Out", function (v) { return num(v); }, function (v) { ws.L1 = v; drawWs(); });
+  wireSld("wsL2", "wsL2Out", function (v) { return num(v); }, function (v) { ws.L2 = v; drawWs(); });
+  wireSld("wsLim1", "wsLim1Out", function (v) { return v + "°"; }, function (v) { ws.lim1 = v; drawWs(); });
+  wireSld("wsLim", "wsLimOut", function (v) { return v + "°"; }, function (v) { ws.lim2 = v; drawWs(); });
+
+  /* ---------------- exercícios ---------------- */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-reveal]"), function (btn) {
+    btn.addEventListener("click", function () {
+      var sol = btn.parentNode.querySelector(".sol");
+      if (sol.hasAttribute("hidden")) { sol.removeAttribute("hidden"); btn.textContent = "Ocultar resolução"; }
+      else { sol.setAttribute("hidden", ""); btn.textContent = "Mostrar resolução"; }
+    });
+  });
+
+  /* ---------------- navegação (documento) ---------------- */
+  var links = Array.prototype.slice.call(document.querySelectorAll("#toc a"));
+  var secs = links.map(function (a) { return document.querySelector(a.getAttribute("href")); });
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      if (isPresent()) return;
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var i = secs.indexOf(e.target);
+        links.forEach(function (a, j) { a.classList.toggle("on", j === i); });
+      });
+    }, { rootMargin: "-15% 0px -75% 0px" });
+    secs.forEach(function (s) { if (s) io.observe(s); });
+  }
+
+  /* ============================================================
+     MODO APRESENTAÇÃO
+     ============================================================ */
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var cur = 0;
+  var hudWhere = $("hudWhere"), hudCount = $("hudCount");
+  var hudBar = $("hudBar"), hudZoom = $("hudZoom");
+
+  function isPresent() { return root.getAttribute("data-mode") === "present"; }
+
+  var ps = 1;
+  try {
+    var saved = parseFloat(localStorage.getItem("ecom062-ps"));
+    if (isFinite(saved) && saved >= .6 && saved <= 2.2) ps = saved;
+  } catch (e) {}
+
+  function applyPs() {
+    root.style.setProperty("--ps", String(ps));
+    hudZoom.textContent = Math.round(ps * 100) + "%";
+    try { localStorage.setItem("ecom062-ps", String(ps)); } catch (e) {}
+    redrawAll();
+  }
+  function bumpPs(d) { ps = Math.min(2.2, Math.max(.6, Math.round((ps + d) * 100) / 100)); applyPs(); }
+
+  $("hudZoomIn").addEventListener("click", function () { bumpPs(.1); });
+  $("hudZoomOut").addEventListener("click", function () { bumpPs(-.1); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, j) { s.classList.toggle("on", j === cur); });
+    hudWhere.innerHTML = "<b>" + (slides[cur].getAttribute("data-sec") || "") + "</b>";
+    hudCount.textContent = (cur + 1) + " / " + slides.length;
+    hudBar.style.width = (((cur + 1) / slides.length) * 100) + "%";
+    slides[cur].scrollTop = 0;
+    redrawAll();
+  }
+
+  function enterPresent() {
+    var best = 0, bestD = Infinity, mid = window.scrollY + window.innerHeight / 3;
+    slides.forEach(function (s, j) {
+      var el = s.firstElementChild;
+      if (!el) return;
+      var d = Math.abs(el.getBoundingClientRect().top + window.scrollY - mid);
+      if (d < bestD) { bestD = d; best = j; }
+    });
+    root.setAttribute("data-mode", "present");
+    if (root.requestFullscreen) root.requestFullscreen().catch(function () {});
+    applyPs();
+    show(best);
+  }
+
+  function exitPresent() {
+    root.removeAttribute("data-mode");
+    slides.forEach(function (s) { s.classList.remove("on"); });
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    var el = slides[cur] && slides[cur].firstElementChild;
+    if (el) el.scrollIntoView({ block: "center" });
+    redrawAll();
+  }
+
+  $("presentBtn").addEventListener("click", enterPresent);
+  $("hudExit").addEventListener("click", exitPresent);
+  $("hudNext").addEventListener("click", function () { show(cur + 1); });
+  $("hudPrev").addEventListener("click", function () { show(cur - 1); });
+
+  document.addEventListener("fullscreenchange", function () {
+    if (!document.fullscreenElement && isPresent()) exitPresent();
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.target.tagName === "INPUT") return;
+    if (!isPresent()) {
+      if (ev.key === "p" || ev.key === "P") { ev.preventDefault(); enterPresent(); }
+      return;
+    }
+    switch (ev.key) {
+      case "ArrowRight": case "PageDown": case " ": case "Enter":
+        ev.preventDefault(); show(cur + 1); break;
+      case "ArrowLeft": case "PageUp":
+        ev.preventDefault(); show(cur - 1); break;
+      case "Home": ev.preventDefault(); show(0); break;
+      case "End": ev.preventDefault(); show(slides.length - 1); break;
+      case "+": case "=": ev.preventDefault(); bumpPs(.1); break;
+      case "-": case "_": ev.preventDefault(); bumpPs(-.1); break;
+      case "0": ev.preventDefault(); ps = 1; applyPs(); break;
+      case "Escape": exitPresent(); break;
+    }
+  });
+
+  /* ---------------- redraw ---------------- */
+  function redrawAll() {
+    drawHero(heroP); drawIk(); drawPts(); drawCoin(); drawTor(); drawObs(); drawWs();
+  }
+  window.addEventListener("resize", redrawAll);
+
+  hudZoom.textContent = Math.round(ps * 100) + "%";
+  gruSetM(3);
+  redrawAll();
+  heroTick();
+})();
+</script>

@@ -1,0 +1,831 @@
+<meta charset="utf-8">
+<title>ECOM062 — Robótica</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Disciplina ECOM062 — Robótica, Engenharia de Computação, Instituto de Computação, UFAL. Prof. Glauber Rodrigues Leite.">
+<style>
+/* ============================================================
+   ECOM062 — Robótica
+   Página inicial da disciplina.
+   Registro visual: caderno de laboratório / instrumentação,
+   o mesmo das aulas e das outras disciplinas.
+
+   Acentos com significado fixo (valem em todas as aulas):
+     --junta  (violeta) = configuração, juntas, espaço C
+     --tarefa (âmbar)   = tarefa, espaço de trabalho, efetuador
+     --alerta (vermelho)= restrição, singularidade, colisão
+   ============================================================ */
+
+:root {
+  --paper:      #f2f4f6;
+  --surface:    #ffffff;
+  --surface-2:  #e9ecf0;
+  --ink:        #141a20;
+  --ink-soft:   #46525e;
+  --ink-mute:   #6d7a88;
+  --rule:       #d5dae1;
+  --rule-soft:  #e5e8ed;
+
+  --junta:      #5645b8;
+  --junta-bg:   #e7e4f7;
+  --tarefa:     #a8620a;
+  --tarefa-bg:  #f6ecdd;
+  --alerta:     #9d332e;
+  --alerta-bg:  #f7e7e5;
+
+  --serif: ui-serif, "Iowan Old Style", Charter, "Bitstream Charter", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans:  ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono:  ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --measure: 74ch;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper:#0e1216; --surface:#161c22; --surface-2:#1e262e;
+    --ink:#e4e9ee; --ink-soft:#b4c0ca; --ink-mute:#8593a1;
+    --rule:#28323c; --rule-soft:#1d252d;
+    --junta:#a99cf0; --junta-bg:#211d3a;
+    --tarefa:#e2a355; --tarefa-bg:#2a2013;
+    --alerta:#e2867d; --alerta-bg:#2c1817;
+  }
+}
+:root[data-theme="dark"] {
+  --paper:#0e1216; --surface:#161c22; --surface-2:#1e262e;
+  --ink:#e4e9ee; --ink-soft:#b4c0ca; --ink-mute:#8593a1;
+  --rule:#28323c; --rule-soft:#1d252d;
+  --junta:#a99cf0; --junta-bg:#211d3a;
+  --tarefa:#e2a355; --tarefa-bg:#2a2013;
+  --alerta:#e2867d; --alerta-bg:#2c1817;
+}
+:root[data-theme="light"] {
+  --paper:#f2f4f6; --surface:#ffffff; --surface-2:#e9ecf0;
+  --ink:#141a20; --ink-soft:#46525e; --ink-mute:#6d7a88;
+  --rule:#d5dae1; --rule-soft:#e5e8ed;
+  --junta:#5645b8; --junta-bg:#e7e4f7;
+  --tarefa:#a8620a; --tarefa-bg:#f6ecdd;
+  --alerta:#9d332e; --alerta-bg:#f7e7e5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap { max-width: var(--measure); margin: 0 auto; padding: 0 1.75rem; }
+
+/* ---------- topo ---------- */
+
+.top {
+  position: sticky; top: 0; z-index: 5;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--rule);
+}
+.top .wrap { display: flex; align-items: center; gap: 1rem; padding-top: .6rem; padding-bottom: .6rem; }
+.top .brand {
+  font-family: var(--mono); font-size: .7rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-mute); flex: 1; min-width: 0;
+}
+.top .brand b { color: var(--ink); font-weight: 600; letter-spacing: .1em; }
+.btn-line {
+  font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase;
+  background: transparent; color: var(--ink-mute); border: 1px solid var(--rule);
+  padding: .38rem .6rem; cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.btn-line:hover { color: var(--ink); border-color: var(--ink-mute); }
+
+/* ---------- capa ---------- */
+
+.hero {
+  border-bottom: 1px solid var(--rule);
+  padding: 3.6rem 0 2.4rem;
+  background-image:
+    linear-gradient(to right, var(--rule-soft) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--rule-soft) 1px, transparent 1px);
+  background-size: 28px 28px; background-position: -1px -1px;
+}
+.eyebrow {
+  font-family: var(--mono); font-size: .7rem; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--ink-mute);
+}
+h1 {
+  font-size: clamp(2.1rem, 5vw, 3.1rem); line-height: 1.08; font-weight: 600;
+  letter-spacing: -0.018em; margin: .7rem 0 0; text-wrap: balance; max-width: 18ch;
+}
+h1 em { font-style: italic; color: var(--junta); }
+.dek { margin: 1.05rem 0 0; font-size: 1.12rem; color: var(--ink-soft); max-width: 54ch; }
+
+.hero-fig { margin-top: 2rem; }
+.hero-fig canvas {
+  display: block; width: 100%; height: 210px;
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+}
+.hero-cap {
+  margin-top: .55rem; font-family: var(--sans); font-size: .78rem;
+  color: var(--ink-mute); display: flex; gap: 1.4rem; flex-wrap: wrap;
+}
+.hero-cap span::before {
+  content: ""; display: inline-block; width: 1.4rem; height: 0;
+  border-top: 2px solid currentColor; vertical-align: middle; margin-right: .4rem;
+}
+.hero-cap .k-jun { color: var(--junta); }
+.hero-cap .k-tar { color: var(--tarefa); }
+
+/* ---------- seções ---------- */
+
+section { padding: 3rem 0 0; }
+.sec-head { margin: 0 0 1.3rem; }
+.sec-head .n {
+  font-family: var(--mono); font-size: .7rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-mute);
+}
+h2 {
+  font-size: clamp(1.5rem, 2.6vw, 1.9rem); line-height: 1.15; font-weight: 600;
+  letter-spacing: -0.012em; margin: .3rem 0 0; text-wrap: balance;
+}
+.sec-head .sub {
+  display: block; margin-top: .35rem; font-family: var(--sans);
+  font-size: .88rem; color: var(--ink-mute); max-width: 56ch;
+}
+h3 { font-family: var(--sans); font-size: .95rem; font-weight: 650; margin: 1.8rem 0 .6rem; }
+p { margin: 0 0 1.05rem; }
+ul, ol { margin: 0 0 1.05rem; padding-left: 1.25rem; }
+li { margin: 0 0 .4rem; }
+a { color: var(--junta); text-underline-offset: 2px; }
+strong { font-weight: 650; }
+.v { font-style: italic; }
+code { font-family: var(--mono); font-size: .85em; }
+:focus-visible { outline: 2px solid var(--junta); outline-offset: 2px; }
+
+/* ---------- aulas ---------- */
+
+.aula {
+  display: grid; grid-template-columns: 3.2rem 1fr; gap: 1rem;
+  border: 1px solid var(--rule); border-left: 2px solid var(--junta);
+  background: var(--surface); padding: 1rem 1.15rem; margin-bottom: .8rem;
+}
+.aula.soon { border-left-color: var(--rule); opacity: .72; }
+.aula .num {
+  font-family: var(--mono); font-size: 1.5rem; color: var(--junta);
+  line-height: 1; padding-top: .15rem;
+}
+.aula.soon .num { color: var(--ink-mute); }
+.aula .t { font-family: var(--sans); font-weight: 650; font-size: 1rem; margin: 0 0 .25rem; }
+.aula .d { font-family: var(--sans); font-size: .85rem; color: var(--ink-soft); margin: 0 0 .6rem; }
+.aula .links { display: flex; gap: .5rem; flex-wrap: wrap; }
+.aula .links a, .aula .links span {
+  font-family: var(--mono); font-size: .66rem; letter-spacing: .08em; text-transform: uppercase;
+  border: 1px solid var(--rule); padding: .3rem .55rem; text-decoration: none; color: var(--ink-soft);
+}
+.aula .links a:hover { border-color: var(--junta); color: var(--junta); }
+.aula .links span { color: var(--ink-mute); border-style: dashed; }
+
+/* ---------- ementa ---------- */
+
+.ementa { border-top: 1px solid var(--rule); margin: 0 0 1.2rem; }
+.ementa .it {
+  display: grid; grid-template-columns: 2.4rem 1fr auto; gap: .8rem; align-items: baseline;
+  padding: .5rem 0; border-bottom: 1px solid var(--rule-soft);
+  font-family: var(--sans); font-size: .9rem;
+}
+.ementa .it .n { font-family: var(--mono); font-size: .72rem; color: var(--ink-mute); }
+.ementa .it .tag {
+  font-family: var(--mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--tarefa);
+}
+.ementa .it.done { color: var(--ink); }
+.ementa .it.done .n { color: var(--junta); }
+
+/* ---------- código ---------- */
+
+.repo { border-top: 1px solid var(--rule); margin: 0 0 1.2rem; }
+.repo .it {
+  display: grid; grid-template-columns: 10rem 1fr; gap: .9rem; align-items: baseline;
+  padding: .6rem 0; border-bottom: 1px solid var(--rule-soft);
+  font-family: var(--sans); font-size: .88rem; color: var(--ink-soft);
+}
+.repo .it a { font-family: var(--mono); font-size: .8rem; }
+@media (max-width: 34rem) { .repo .it { grid-template-columns: 1fr; gap: .2rem; } }
+
+/* ---------- caixas ---------- */
+
+.note {
+  border: 1px solid var(--rule); border-left: 2px solid var(--ink-mute);
+  padding: .85rem 1.1rem; margin: 0 0 1.1rem; background: var(--surface);
+}
+.note .lab {
+  display: block; font-family: var(--mono); font-size: .66rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-mute); margin-bottom: .3rem;
+}
+.note p:last-child { margin-bottom: 0; }
+.note.tar { border-left-color: var(--tarefa); background: var(--tarefa-bg); }
+.note.tar .lab { color: var(--tarefa); }
+
+.eq {
+  font-family: var(--serif); font-size: 1.2rem; line-height: 1.3;
+  text-align: center; margin: 1.3rem 0; overflow-x: auto; padding: .3rem 0;
+}
+.frac {
+  display: inline-flex; flex-direction: column; vertical-align: middle;
+  text-align: center; margin: 0 .18em;
+}
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 .4em .12em; }
+.frac > span:last-child { padding: .12em .4em 0; }
+
+/* ---------- notação ---------- */
+
+.tbl-scroll { overflow-x: auto; }
+.tri { width: 100%; border-collapse: collapse; margin: 1.1rem 0; }
+.tri th, .tri td { text-align: left; padding: .5rem .7rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.tri th {
+  font-family: var(--sans); font-size: .7rem; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--ink-mute); font-weight: 600; white-space: nowrap;
+}
+.tri td { font-family: var(--sans); font-size: .86rem; }
+.tri td.sym {
+  font-family: var(--serif); font-size: 1.05rem; white-space: nowrap; color: var(--ink);
+}
+.tri td.sym.jun { color: var(--junta); }
+.tri td.sym.tar { color: var(--tarefa); }
+.tri td.onde { font-family: var(--mono); font-size: .74rem; color: var(--ink-mute); white-space: nowrap; }
+
+.termos { margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.termos li {
+  border-top: 1px solid var(--rule-soft); padding: .55rem 0; margin: 0;
+  font-family: var(--sans); font-size: .88rem; color: var(--ink-soft);
+}
+.termos li b { font-family: var(--sans); color: var(--ink); font-weight: 650; }
+
+/* ---------- bibliografia e docente ---------- */
+
+.ref { border-top: 1px solid var(--rule-soft); padding: .8rem 0; font-size: .95rem; }
+.ref:last-of-type { border-bottom: 1px solid var(--rule-soft); }
+.ref .tag {
+  font-family: var(--mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--ink-mute); display: block; margin-bottom: .2rem;
+}
+
+.docente { display: grid; grid-template-columns: auto 1fr; gap: 1.2rem; align-items: start;
+  border: 1px solid var(--rule); background: var(--surface); padding: 1.2rem; }
+.docente .mark {
+  width: 3.4rem; height: 3.4rem; border: 1px solid var(--junta); color: var(--junta);
+  display: grid; place-items: center; font-family: var(--mono); font-size: 1.1rem;
+}
+.docente p { margin: 0 0 .6rem; font-size: .95rem; }
+.docente p:last-child { margin-bottom: 0; }
+
+footer {
+  margin-top: 4rem; border-top: 1px solid var(--rule); padding: 1.6rem 0 3rem;
+  font-family: var(--sans); font-size: .8rem; color: var(--ink-mute);
+}
+footer a { color: var(--ink-mute); }
+
+@media (max-width: 34rem) {
+  .aula { grid-template-columns: 1fr; gap: .4rem; }
+  .docente { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+html { scroll-behavior: smooth; }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><b>ECOM062</b> · Eng. de Computação · IC/UFAL</div>
+    <a class="btn-line" href="https://github.com/glauberrleite/curso-robotica">Repositório</a>
+    <button class="btn-line" id="themeBtn" type="button">Tema: automático</button>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Disciplina · Graduação</div>
+    <h1>Robótica: <em>Modelagem, controle e planejamento</em></h1>
+    <p class="dek">
+      Percepção, planejamento e atuação de robôs — prioritariamente industriais — a partir de
+      formalismos matemáticos, simulações e implementações.
+    </p>
+    <div class="hero-fig">
+      <canvas id="armCanvas" aria-label="Braço planar de dois elos executando uma trajetória entre dois pontos, com o referencial do efetuador e o rastro do caminho percorrido"></canvas>
+      <div class="hero-cap">
+        <span class="k-jun">configuração das juntas e referencial do efetuador</span>
+        <span class="k-tar">a tarefa no espaço de trabalho</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <section id="aulas">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="n">§ 01</span>
+        <h2>Aulas</h2>
+        <span class="sub">Cada aula tem as <i>notas</i> em Markdown (referência escrita) e os
+        <i>slides</i> em HTML, que rodam no navegador — tecla <code>P</code> entra no modo
+        apresentação. A numeração acompanha as pastas do repositório.</span>
+      </div>
+
+      <div class="aula">
+        <div class="num">02</div>
+        <div>
+          <p class="t">Espaços de configuração</p>
+          <p class="d">
+            Qual é o menor conjunto de números que descreve o robô por completo. Graus de liberdade,
+            fórmula de Grübler, topologia do <span class="v">C</span>-space e espaço de trabalho.
+            Com demos de cinemática inversa do braço 2R, calculadora de Grübler, o toro do
+            <span class="v">C</span>-space e C-obstáculos.
+          </p>
+          <div class="links">
+            <a href="./02-espacos-de-configuracao/aula.html">Slides</a>
+            <a href="https://github.com/glauberrleite/curso-robotica/blob/main/02-espacos-de-configuracao/README.md">Notas</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="aula">
+        <div class="num">03</div>
+        <div>
+          <p class="t">Representação de pose</p>
+          <p class="d">
+            Pose é sempre relativa. Grupos de Lie, a álgebra ⊕/⊖/∅, grafo de poses, rotação em
+            <i>SO</i>(3), ângulos de Euler e <i>roll-pitch-yaw</i>, ângulo-eixo, quatérnios
+            unitários, <i>SE</i>(3), distâncias entre orientações e normalização numérica.
+          </p>
+          <div class="links">
+            <a href="./03-pose/aula.html">Slides</a>
+            <a href="https://github.com/glauberrleite/curso-robotica/blob/main/03-pose/README.md">Notas</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="aula soon">
+        <div class="num">04</div>
+        <div>
+          <p class="t">Cinemática direta</p>
+          <p class="d">
+            Encadeamento de poses ao longo dos elos, convenção de Denavit-Hartenberg e a função
+            fkine que leva o espaço de juntas ao espaço de trabalho.
+          </p>
+          <div class="links"><span>Em breve</span></div>
+        </div>
+      </div>
+
+      <div class="aula soon">
+        <div class="num">05</div>
+        <div>
+          <p class="t">Cinemática inversa</p>
+          <p class="d">
+            Soluções fechadas e numéricas, múltiplas soluções, alcançabilidade e o que fazer
+            quando não existe solução.
+          </p>
+          <div class="links"><span>Em breve</span></div>
+        </div>
+      </div>
+
+      <div class="aula soon">
+        <div class="num">06</div>
+        <div>
+          <p class="t">Cinemática diferencial e estática</p>
+          <p class="d">
+            Jacobiano, velocidades, singularidades, manipulabilidade e a dualidade entre
+            velocidades e forças.
+          </p>
+          <div class="links"><span>Em breve</span></div>
+        </div>
+      </div>
+
+      <div class="aula soon">
+        <div class="num">07</div>
+        <div>
+          <p class="t">Planejamento e geração de trajetórias</p>
+          <p class="d">
+            Modelagem de obstáculos, busca de caminho no <span class="v">C</span>-space, campos
+            potenciais e perfis de velocidade no tempo.
+          </p>
+          <div class="links"><span>Em breve</span></div>
+        </div>
+      </div>
+
+      <div class="aula soon">
+        <div class="num">08</div>
+        <div>
+          <p class="t">Controle cinemático</p>
+          <p class="d">
+            Controle no espaço de juntas e no espaço da tarefa, controle resolvido de velocidade e
+            realimentação de pose.
+          </p>
+          <div class="links"><span>Em breve</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ementa">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="n">§ 02</span>
+        <h2>Ementa</h2>
+        <span class="sub">O percurso segue Lynch &amp; Park (2017) e Corke (2023), com Siciliano
+        et al. (2009) como referência de apoio.</span>
+      </div>
+      <div class="ementa">
+        <div class="it done"><span class="n">01</span><span>Representação matemática de posição e orientação</span><span class="tag">aulas 02–03</span></div>
+        <div class="it"><span class="n">02</span><span>Modelagem cinemática de robôs</span><span class="tag"></span></div>
+        <div class="it"><span class="n">03</span><span>Cinemática diferencial e estática</span><span class="tag"></span></div>
+        <div class="it"><span class="n">04</span><span>Modelagem de obstáculos e planejamento de tarefas</span><span class="tag"></span></div>
+        <div class="it"><span class="n">05</span><span>Geração de trajetórias</span><span class="tag"></span></div>
+        <div class="it"><span class="n">06</span><span>Controle cinemático de robôs</span><span class="tag"></span></div>
+        <div class="it"><span class="n">07</span><span>Tópicos especiais</span><span class="tag"></span></div>
+      </div>
+      <div class="note">
+        <span class="lab">Objetivo da disciplina</span>
+        <p>Entender e projetar componentes de <strong>percepção, planejamento e atuação</strong> de
+        robôs (prioritariamente industriais), a partir de formalismos matemáticos, simulações e
+        implementações.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="codigo">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="n">§ 03</span>
+        <h2>Código e simulações</h2>
+        <span class="sub">Material de apoio das aulas práticas, direto no repositório.</span>
+      </div>
+      <div class="repo">
+        <div class="it">
+          <a href="https://github.com/glauberrleite/curso-robotica/tree/main/rrr">rrr/</a>
+          <span>Braço RRR: jacobiano em Python e cena de simulação
+            (<code>simulation.ttt</code>, CoppeliaSim).</span>
+        </div>
+        <div class="it">
+          <a href="https://github.com/glauberrleite/curso-robotica/tree/main/denso">denso/</a>
+          <span>Cinemática diferencial do manipulador Denso, em MATLAB e em <i>notebook</i> Python.</span>
+        </div>
+        <div class="it">
+          <a href="https://github.com/glauberrleite/curso-robotica/tree/main/roarm-m2">roarm-m2/</a>
+          <span>Braço RoArm-M2: <i>live script</i> do MATLAB e comunicação serial em Python.</span>
+        </div>
+        <div class="it">
+          <a href="https://github.com/glauberrleite/curso-robotica/tree/main/robostack">robostack/</a>
+          <span>Ambiente <a href="https://robostack.github.io/">RoboStack</a> (ROS 2 via pixi) usado
+            nas atividades.</span>
+        </div>
+      </div>
+      <div class="note tar">
+        <span class="lab">Como usar as páginas de aula</span>
+        <p>Elas funcionam <strong>sem internet</strong>: basta abrir o arquivo <code>.html</code> no
+        navegador, ou clonar o repositório. Em sala, a tecla <code>P</code> entra em tela cheia;
+        <code>←</code> e <code>→</code> navegam, <code>A−</code>/<code>A+</code> ajustam o corpo do
+        texto para a projeção.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="avaliacao">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="n">§ 04</span>
+        <h2>Avaliação</h2>
+        <span class="sub">Duas médias, com provas e atividades práticas</span>
+      </div>
+      <ul>
+        <li><span class="v">P</span><sub>1</sub> — Prova 1: nota de 0 a 10.</li>
+        <li><span class="v">P</span><sub>2</sub> — Prova 2: nota de 0 a 10.</li>
+        <li><span class="v">C</span> — Atividade de código: 0 a 2.</li>
+        <li><span class="v">P</span><sub>3</sub> — Prova 3: nota de 0 a 10.</li>
+        <li><span class="v">R</span> — Atividade de relatório: 0 a 10.</li>
+      </ul>
+      <div class="eq">
+        <span class="v">AV</span><sub>1</sub> =
+        <span class="frac"><span><span class="v">P</span><sub>1</sub> + <span class="v">P</span><sub>2</sub></span><span>2</span></span>
+        + <span class="v">C</span>
+        &nbsp;&nbsp;&nbsp;&nbsp;
+        <span class="v">AV</span><sub>2</sub> =
+        <span class="frac"><span><span class="v">P</span><sub>3</sub> + <span class="v">R</span></span><span>2</span></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="bibliografia">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="n">§ 05</span>
+        <h2>Bibliografia</h2>
+      </div>
+      <div class="ref">
+        <span class="tag">Básica · livro-texto</span>
+        <strong>LYNCH, K. M.; PARK, F. C.</strong> <i>Modern Robotics: Mechanics, Planning, and
+        Control</i>. Cambridge University Press, 2017.
+        <a href="https://hades.mech.northwestern.edu/index.php/Modern_Robotics">Página oficial com PDF e vídeos</a>.
+      </div>
+      <div class="ref">
+        <span class="tag">Básica · prática</span>
+        <strong>CORKE, P.</strong> <i>Robotics, Vision and Control: Fundamental Algorithms in
+        Python</i>. 3. ed. Springer, 2023.
+        <a href="https://petercorke.com/rvc/home/">Página do autor</a>.
+      </div>
+      <div class="ref">
+        <span class="tag">Complementar</span>
+        <strong>SICILIANO, B.; SCIAVICCO, L.; VILLANI, L.; ORIOLO, G.</strong>
+        <i>Robotics: Modelling, Planning and Control</i>. Springer, 2009.
+      </div>
+    </div>
+  </section>
+
+  <section id="notacao">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="n">§ 06</span>
+        <h2>Notação</h2>
+        <span class="sub">Os símbolos usados na disciplina inteira. Em geral seguimos Lynch &amp;
+        Park; onde Corke difere, a aula avisa.</span>
+      </div>
+      <div class="tbl-scroll">
+        <table class="tri">
+          <thead>
+            <tr><th>Símbolo</th><th>Nome</th><th>Onde entra</th><th>O que é</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="sym jun"><span class="v">q</span></td>
+              <td>configuração</td><td class="onde">aula 02</td>
+              <td>vetor mínimo que descreve o robô por completo</td>
+            </tr>
+            <tr>
+              <td class="sym jun"><span class="v">𝒞</span></td>
+              <td>espaço de configuração</td><td class="onde">aula 02</td>
+              <td>o conjunto de todos os <span class="v">q</span> possíveis; tem topologia própria</td>
+            </tr>
+            <tr>
+              <td class="sym">dof</td>
+              <td>graus de liberdade</td><td class="onde">aula 02</td>
+              <td>variáveis menos restrições independentes; a dimensão de <span class="v">𝒞</span></td>
+            </tr>
+            <tr>
+              <td class="sym tar"><span class="v">𝒲</span></td>
+              <td>espaço de trabalho</td><td class="onde">aula 02</td>
+              <td>os pontos que o efetuador alcança, dada a geometria</td>
+            </tr>
+            <tr>
+              <td class="sym tar">fkine</td>
+              <td>cinemática direta</td><td class="onde">aulas 02, 04</td>
+              <td>a função <span class="v">𝒞</span> → <span class="v">𝒲</span></td>
+            </tr>
+            <tr>
+              <td class="sym jun"><sup>A</sup>ξ<sub>B</sub></td>
+              <td>pose relativa</td><td class="onde">aula 03</td>
+              <td>a pose de {B} <strong>expressa em</strong> {A}; nunca é absoluta</td>
+            </tr>
+            <tr>
+              <td class="sym">⊕ &nbsp; ⊖ &nbsp; ∅</td>
+              <td>composição, inversa, identidade</td><td class="onde">aula 03</td>
+              <td>as operações do grupo; ⊕ <strong>não</strong> é comutativa</td>
+            </tr>
+            <tr>
+              <td class="sym"><span class="v">R</span> ∈ <i>SO</i>(3)</td>
+              <td>matriz de rotação</td><td class="onde">aula 03</td>
+              <td>colunas ortonormais, det = +1, inversa = transposta</td>
+            </tr>
+            <tr>
+              <td class="sym"><span class="v">T</span> ∈ <i>SE</i>(3)</td>
+              <td>transformação homogênea</td><td class="onde">aula 03</td>
+              <td>rotação e translação em uma matriz 4×4; inversa ≠ transposta</td>
+            </tr>
+            <tr>
+              <td class="sym">q̂ ∈ S³</td>
+              <td>quatérnio unitário</td><td class="onde">aula 03</td>
+              <td>orientação em 4 números, sem singularidade (mas q̂ ≡ −q̂)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Termos</h3>
+      <ul class="termos">
+        <li><b>Elo</b> (<i>link</i>) — corpo rígido do robô. <b>Junta</b> (<i>joint</i>) — a
+          articulação que liga dois elos e restringe o movimento relativo.</li>
+        <li><b>Efetuador</b> (<i>end-effector</i>) — a extremidade que executa a tarefa: garra,
+          ferramenta, sensor.</li>
+        <li><b>Espaço de juntas × espaço da tarefa</b> — o robô é comandado em juntas, mas a tarefa
+          é descrita no espaço da tarefa; quase tudo na disciplina é traduzir entre os dois.</li>
+        <li><b>Singularidade</b> — configuração em que o robô perde a capacidade de se mover em
+          alguma direção da tarefa, e a cinemática inversa fica mal condicionada.</li>
+        <li><b>Restrição holonômica × não-holonômica</b> — a primeira restringe as
+          <i>configurações</i> alcançáveis; a segunda restringe apenas as <i>velocidades</i>, como
+          num robô de acionamento diferencial.</li>
+        <li><b>Corpo rígido</b> — as distâncias entre quaisquer dois de seus pontos não mudam: é o
+          que reduz infinitos pontos a 3 números no plano e 6 no espaço.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="docente">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="n">§ 07</span>
+        <h2>Docente</h2>
+      </div>
+      <div class="docente">
+        <div class="mark">GL</div>
+        <div>
+          <p><strong>Prof. Glauber Rodrigues Leite</strong> — Instituto de Computação,
+          Universidade Federal de Alagoas.</p>
+          <p>Pesquisa e ensino em sistemas inteligentes, robótica e aprendizado de máquina.
+          Página pessoal: <a href="https://glauberrleite.com/">glauberrleite.com</a>.</p>
+          <p>Dúvidas sobre a disciplina: preferencialmente por
+          <a href="https://github.com/glauberrleite/curso-robotica/issues">issues no repositório</a>,
+          para que a resposta fique disponível à turma inteira.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      Material sob licença MIT · código-fonte em
+      <a href="https://github.com/glauberrleite/curso-robotica">github.com/glauberrleite/curso-robotica</a><br>
+      As páginas de aula funcionam sem internet: basta abrir o arquivo <code>.html</code> no navegador.
+    </div>
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var TAU = Math.PI * 2;
+
+  function css(n) { return getComputedStyle(root).getPropertyValue(n).trim(); }
+
+  /* ---------------- tema ---------------- */
+  var modes = ["auto", "light", "dark"];
+  var labels = { auto: "Tema: automático", light: "Tema: claro", dark: "Tema: escuro" };
+  var mi = 0, btn = document.getElementById("themeBtn");
+  btn.addEventListener("click", function () {
+    mi = (mi + 1) % modes.length;
+    var m = modes[mi];
+    if (m === "auto") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", m);
+    btn.textContent = labels[m];
+    draw(phase);
+  });
+
+  /* ---------------- braço 2R executando uma tarefa ---------------- */
+  var cv = document.getElementById("armCanvas");
+  var L1 = 0.95, L2 = 0.78;
+  var PICK = [1.15, -0.42], PLACE = [-0.62, 0.92];
+
+  function fit(canvas) {
+    var r = canvas.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return null;
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, r.width, r.height);
+    return { ctx: ctx, w: r.width, h: r.height };
+  }
+
+  /* caminho da tarefa: reta entre os dois pontos com uma elevação no meio */
+  function caminho(u) {
+    var x = PICK[0] + (PLACE[0] - PICK[0]) * u;
+    var y = PICK[1] + (PLACE[1] - PICK[1]) * u + 0.42 * Math.sin(Math.PI * u);
+    return [x, y];
+  }
+
+  /* cinemática inversa do 2R, cotovelo para cima */
+  function ik(x, y) {
+    var c2 = (x * x + y * y - L1 * L1 - L2 * L2) / (2 * L1 * L2);
+    c2 = Math.max(-1, Math.min(1, c2));
+    var t2 = -Math.acos(c2);
+    var t1 = Math.atan2(y, x) - Math.atan2(L2 * Math.sin(t2), L1 + L2 * Math.cos(t2));
+    return [t1, t2];
+  }
+
+  function arrow(ctx, a, b, cor) {
+    ctx.save();
+    ctx.strokeStyle = cor; ctx.fillStyle = cor; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    var dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1;
+    dx /= n; dy /= n;
+    ctx.beginPath();
+    ctx.moveTo(b[0], b[1]);
+    ctx.lineTo(b[0] - dx * 7 - dy * 3.2, b[1] - dy * 7 + dx * 3.2);
+    ctx.lineTo(b[0] - dx * 7 + dy * 3.2, b[1] - dy * 7 - dx * 3.2);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  var phase = 0;
+
+  function draw(ph) {
+    var f = fit(cv);
+    if (!f) return;
+    var ctx = f.ctx, w = f.w, h = f.h;
+    var s = Math.min(w / 4.6, h / 2.5);
+    var ox = w / 2 - 0.35 * s, oy = h / 2 + 0.42 * s;
+    function X(v) { return ox + v * s; }
+    function Y(v) { return oy - v * s; }
+
+    /* vaivém suavizado */
+    var u = ph < .5 ? ph * 2 : (1 - ph) * 2;
+    u = u * u * (3 - 2 * u);
+
+    /* alcance máximo, de leve */
+    ctx.save();
+    ctx.strokeStyle = css("--rule"); ctx.lineWidth = 1;
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.arc(X(0), Y(0), (L1 + L2) * s, 0, TAU); ctx.stroke();
+    ctx.restore();
+
+    /* caminho da tarefa: guia inteiro e trecho percorrido */
+    ctx.save();
+    ctx.strokeStyle = css("--tarefa"); ctx.globalAlpha = .3; ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    for (var i = 0; i <= 60; i++) {
+      var p = caminho(i / 60);
+      if (i === 0) ctx.moveTo(X(p[0]), Y(p[1])); else ctx.lineTo(X(p[0]), Y(p[1]));
+    }
+    ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = .85; ctx.lineWidth = 2;
+    ctx.beginPath();
+    var n = Math.max(1, Math.round(u * 60));
+    for (i = 0; i <= n; i++) {
+      var q = caminho(i / 60);
+      if (i === 0) ctx.moveTo(X(q[0]), Y(q[1])); else ctx.lineTo(X(q[0]), Y(q[1]));
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    /* os dois pontos da tarefa */
+    ctx.save();
+    ctx.strokeStyle = css("--tarefa"); ctx.lineWidth = 1.6;
+    [PICK, PLACE].forEach(function (p) {
+      ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 7, 0, TAU); ctx.stroke();
+    });
+    ctx.restore();
+
+    /* o braço */
+    var alvo = caminho(u);
+    var t = ik(alvo[0], alvo[1]);
+    var p1 = [L1 * Math.cos(t[0]), L1 * Math.sin(t[0])];
+    var p2 = [p1[0] + L2 * Math.cos(t[0] + t[1]), p1[1] + L2 * Math.sin(t[0] + t[1])];
+
+    ctx.save();
+    ctx.strokeStyle = css("--ink"); ctx.fillStyle = css("--ink");
+    ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(p1[0]), Y(p1[1])); ctx.lineTo(X(p2[0]), Y(p2[1]));
+    ctx.stroke();
+    [[0, 0], p1].forEach(function (p) {
+      ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4.5, 0, TAU); ctx.fill();
+    });
+    /* base */
+    ctx.fillStyle = css("--ink-mute");
+    ctx.fillRect(X(0) - 13, Y(0), 26, 8);
+    ctx.restore();
+
+    /* referencial do efetuador: os dois eixos do frame da garra */
+    var ang = t[0] + t[1];
+    var ex = [Math.cos(ang), Math.sin(ang)], ey = [-Math.sin(ang), Math.cos(ang)];
+    var o = [X(p2[0]), Y(p2[1])];
+    arrow(ctx, o, [o[0] + ex[0] * 0.3 * s, o[1] - ex[1] * 0.3 * s], css("--junta"));
+    arrow(ctx, o, [o[0] + ey[0] * 0.3 * s, o[1] - ey[1] * 0.3 * s], css("--junta"));
+
+    /* leitura das juntas, em versalete monoespaçado */
+    ctx.save();
+    ctx.fillStyle = css("--ink-mute");
+    ctx.font = "11px " + (css("--mono").split(",")[0].replace(/"/g, "") || "monospace");
+    var g1 = Math.round(t[0] * 180 / Math.PI), g2 = Math.round(t[1] * 180 / Math.PI);
+    ctx.fillText("q = (" + g1 + "°, " + g2 + "°)", 12, h - 12);
+    ctx.restore();
+  }
+
+  function tick() {
+    phase = (phase + 0.0022) % 1;
+    draw(phase);
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", function () { draw(phase); });
+  draw(phase);
+  if (!reduce) tick();
+})();
+</script>

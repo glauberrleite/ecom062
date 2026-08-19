@@ -1,0 +1,2916 @@
+<meta charset="utf-8">
+<title>Representação de pose — do referencial ao quatérnio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ============================================================
+   ECOM062 — Robótica
+   Aula 03 · Representação de pose
+   Registro visual: caderno de laboratório / instrumentação.
+   Acentos com significado fixo:
+     --pose   (violeta) = referencial, pose, ξ
+     --ponto  (âmbar)   = ponto/vetor transformado
+     --alerta (vermelho)= singularidade, erro numérico, não-comutatividade
+   Os três eixos têm cor própria e fixa: --ex (x), --ey (y), --ez (z).
+
+   Dois modos sobre o MESMO DOM:
+     documento     — .slide é display:contents (some do layout)
+     apresentação  — .slide vira slide de tela cheia
+
+   ESCALA NA APRESENTAÇÃO
+   No modo apresentação a fonte da RAIZ cresce com a viewport, então
+   todo tamanho em rem (botões, rótulos, leituras das demos) acompanha.
+   --ps é o zoom manual (A− / A+).
+   ============================================================ */
+
+:root {
+  --paper:      #f2f4f6;
+  --surface:    #ffffff;
+  --surface-2:  #e9ecf0;
+  --ink:        #141a20;
+  --ink-soft:   #46525e;
+  --ink-mute:   #6d7a88;
+  --rule:       #d5dae1;
+  --rule-soft:  #e5e8ed;
+
+  --pose:      #5645b8;
+  --pose-bg:   #e7e4f7;
+  --ponto:     #a8620a;
+  --ponto-bg:  #f6ecdd;
+  --alerta:     #9d332e;
+  --alerta-bg:  #f7e7e5;
+
+  --ex: #b5352e;
+  --ey: #217a53;
+  --ez: #2b5fb8;
+
+  --serif: ui-serif, "Iowan Old Style", Charter, "Bitstream Charter", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans:  ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono:  ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --measure: 68ch;
+  --rail: 15rem;
+  --ps: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper:#0e1216; --surface:#161c22; --surface-2:#1e262e;
+    --ink:#e4e9ee; --ink-soft:#b4c0ca; --ink-mute:#8593a1;
+    --rule:#28323c; --rule-soft:#1d252d;
+    --pose:#a99cf0; --pose-bg:#211d3a;
+    --ponto:#e2a355; --ponto-bg:#2a2013;
+    --alerta:#e2867d; --alerta-bg:#2c1817;
+    --ex:#f08279; --ey:#5fc79a; --ez:#79a8f5;
+  }
+}
+:root[data-theme="dark"] {
+  --paper:#0e1216; --surface:#161c22; --surface-2:#1e262e;
+  --ink:#e4e9ee; --ink-soft:#b4c0ca; --ink-mute:#8593a1;
+  --rule:#28323c; --rule-soft:#1d252d;
+  --pose:#a99cf0; --pose-bg:#211d3a;
+  --ponto:#e2a355; --ponto-bg:#2a2013;
+  --alerta:#e2867d; --alerta-bg:#2c1817;
+  --ex:#f08279; --ey:#5fc79a; --ez:#79a8f5;
+}
+:root[data-theme="light"] {
+  --paper:#f2f4f6; --surface:#ffffff; --surface-2:#e9ecf0;
+  --ink:#141a20; --ink-soft:#46525e; --ink-mute:#6d7a88;
+  --rule:#d5dae1; --rule-soft:#e5e8ed;
+  --pose:#5645b8; --pose-bg:#e7e4f7;
+  --ponto:#a8620a; --ponto-bg:#f6ecdd;
+  --alerta:#9d332e; --alerta-bg:#f7e7e5;
+  --ex:#b5352e; --ey:#217a53; --ez:#2b5fb8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- estrutura ---------- */
+
+.shell { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
+
+.rail {
+  position: sticky; top: 0; height: 100vh;
+  padding: 2rem 1.25rem 2rem 1.75rem;
+  border-right: 1px solid var(--rule);
+  display: flex; flex-direction: column; gap: 1.2rem;
+  overflow-y: auto;
+}
+.rail-brand {
+  font-family: var(--mono); font-size: .7rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-mute); line-height: 1.5;
+}
+.rail-brand b { color: var(--ink); font-weight: 600; display: block; letter-spacing: .1em; }
+
+.rail nav { display: flex; flex-direction: column; }
+.rail nav a {
+  display: grid; grid-template-columns: 1.9rem 1fr; gap: .45rem; align-items: baseline;
+  padding: .3rem 0; text-decoration: none; color: var(--ink-soft);
+  font-family: var(--sans); font-size: .78rem; line-height: 1.25;
+  border-top: 1px solid var(--rule-soft);
+}
+.rail nav a:first-child { border-top: 0; }
+.rail nav a .n { font-family: var(--mono); font-size: .66rem; color: var(--ink-mute); }
+.rail nav a:hover { color: var(--ink); }
+.rail nav a.on, .rail nav a.on .n { color: var(--pose); }
+
+.rail-foot {
+  margin-top: auto; font-family: var(--sans); font-size: .75rem;
+  color: var(--ink-mute); display: flex; flex-direction: column; gap: .5rem;
+}
+.rail-btn {
+  font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; text-transform: uppercase;
+  background: transparent; color: var(--ink-mute); border: 1px solid var(--rule);
+  padding: .45rem .6rem; cursor: pointer; text-align: left;
+}
+.rail-btn:hover { color: var(--ink); border-color: var(--ink-mute); }
+.rail-btn.accent { color: var(--pose); border-color: var(--pose); }
+.rail-btn.accent:hover { background: var(--pose); color: var(--paper); }
+
+main { padding: 0 0 8rem; min-width: 0; }
+.wrap { max-width: var(--measure); padding: 0 2.5rem; }
+.slide { display: contents; }
+
+/* ---------- capa ---------- */
+
+.hero {
+  border-bottom: 1px solid var(--rule);
+  padding: 4.5rem 0 2.5rem;
+  background-image:
+    linear-gradient(to right, var(--rule-soft) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--rule-soft) 1px, transparent 1px);
+  background-size: 28px 28px; background-position: -1px -1px;
+}
+.eyebrow {
+  font-family: var(--mono); font-size: .7rem; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--ink-mute);
+}
+h1 {
+  font-size: clamp(2.1rem, 4.4vw, 3.15rem); line-height: 1.08; font-weight: 600;
+  letter-spacing: -0.018em; margin: .7rem 0 0; text-wrap: balance; max-width: 20ch;
+}
+h1 em { font-style: italic; color: var(--pose); }
+.dek { margin: 1.1rem 0 0; font-size: 1.15rem; color: var(--ink-soft); max-width: 52ch; }
+
+.hero-fig { margin-top: 2.2rem; }
+.hero-fig canvas {
+  display: block; width: 100%; height: 150px;
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+}
+.hero-cap {
+  margin-top: .55rem; font-family: var(--sans); font-size: .78rem;
+  color: var(--ink-mute); display: flex; gap: 1.4rem; flex-wrap: wrap;
+}
+.hero-cap span::before {
+  content: ""; display: inline-block; width: 1.6rem; height: 0;
+  border-top: 2px solid currentColor; vertical-align: middle; margin-right: .45rem;
+}
+.hero-cap .k-jun { color: var(--pose); }
+.hero-cap .k-tar { color: var(--ponto); }
+
+/* ---------- títulos de seção ---------- */
+
+.sec-head { margin: 3.4rem 0 1.4rem; }
+.sec-head .n {
+  font-family: var(--mono); font-size: .7rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-mute);
+}
+h2 {
+  font-size: clamp(1.55rem, 2.6vw, 2rem); line-height: 1.15; font-weight: 600;
+  letter-spacing: -0.012em; margin: .35rem 0 0; text-wrap: balance;
+}
+.sec-head .sub {
+  display: block; margin-top: .4rem; font-family: var(--sans);
+  font-size: .88rem; color: var(--ink-mute); max-width: 54ch;
+}
+h3 {
+  font-family: var(--sans); font-size: .95rem; font-weight: 650;
+  letter-spacing: .01em; margin: 2rem 0 .6rem;
+}
+p { margin: 0 0 1.05rem; }
+ul, ol { margin: 0 0 1.05rem; padding-left: 1.25rem; }
+li { margin: 0 0 .4rem; }
+a { color: var(--pose); text-underline-offset: 2px; }
+strong { font-weight: 650; }
+:focus-visible { outline: 2px solid var(--pose); outline-offset: 2px; }
+
+/* ---------- definições, citações, avisos ---------- */
+
+.defn {
+  border-left: 2px solid var(--pose); background: var(--pose-bg);
+  padding: .95rem 1.2rem; margin: 0 0 1.1rem;
+}
+.defn .lab {
+  display: block; font-family: var(--mono); font-size: .66rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--pose); margin-bottom: .3rem;
+}
+.defn p { margin: 0 0 .7rem; }
+.defn p:last-child { margin-bottom: 0; }
+.defn ul { margin: .5rem 0 0; }
+.defn.tarefa { border-left-color: var(--ponto); background: var(--ponto-bg); }
+.defn.tarefa .lab { color: var(--ponto); }
+
+blockquote {
+  margin: 0 0 1.1rem; padding: 0 0 0 1.2rem;
+  border-left: 1px solid var(--rule); color: var(--ink-soft);
+}
+blockquote cite {
+  display: block; margin-top: .5rem; font-style: normal;
+  font-family: var(--sans); font-size: .78rem; color: var(--ink-mute);
+}
+
+.note {
+  border: 1px solid var(--rule); border-left: 2px solid var(--ink-mute);
+  padding: .8rem 1.1rem; margin: 0 0 1.1rem; background: var(--surface);
+}
+.note.problema { border-left-color: var(--alerta); background: var(--alerta-bg); }
+.note.problema .lab { color: var(--alerta); }
+.note .lab {
+  display: block; font-family: var(--mono); font-size: .66rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-mute); margin-bottom: .3rem;
+}
+.note p { margin: 0 0 .55rem; }
+.note p:last-child { margin-bottom: 0; }
+
+/* ---------- matemática ---------- */
+
+.eq {
+  font-family: var(--serif); font-size: 1.2rem; line-height: 1.3;
+  text-align: center; margin: 1.4rem 0; overflow-x: auto; padding: .35rem 0;
+}
+.v { font-style: italic; }
+.frac {
+  display: inline-flex; flex-direction: column; vertical-align: middle;
+  text-align: center; margin: 0 .18em;
+}
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 .4em .12em; }
+.frac > span:last-child { padding: .12em .4em 0; }
+.mat {
+  display: inline-flex; align-items: center; vertical-align: middle; margin: 0 .15em;
+}
+.mat .par { font-size: 2.6em; font-weight: 200; line-height: .78; }
+.mat .col { display: inline-flex; flex-direction: column; text-align: center; padding: 0 .3em; font-size: .9em; line-height: 1.35; }
+.sum { font-size: 1.35em; vertical-align: -0.22em; line-height: .8; margin-right: .12em; }
+
+/* ---------- demos ---------- */
+
+.demo { border: 1px solid var(--rule); background: var(--surface); margin: 1.3rem 0; }
+.demo-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  flex-wrap: wrap; padding: .7rem 1.1rem;
+  border-bottom: 1px solid var(--rule); background: var(--surface-2);
+}
+.demo-head .t { font-family: var(--sans); font-size: .78rem; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+.demo-head .h { font-family: var(--sans); font-size: .76rem; color: var(--ink-mute); }
+.demo-body { padding: 1.1rem; }
+
+.ctl { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; margin-bottom: .9rem; }
+
+button.b {
+  font-family: var(--sans); font-size: .8rem; font-weight: 550; padding: .42rem .85rem;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+button.b:hover { border-color: var(--ink-mute); }
+button.b.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+button.b:disabled { opacity: .45; cursor: default; }
+
+.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--rule); }
+.seg button {
+  font-family: var(--sans); font-size: .78rem; padding: .4rem .8rem;
+  border: 0; border-left: 1px solid var(--rule);
+  background: var(--surface); color: var(--ink-soft); cursor: pointer;
+}
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+.readout {
+  display: flex; gap: 1.8rem; flex-wrap: wrap;
+  font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .82rem;
+  margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--rule-soft);
+}
+.readout div { display: flex; flex-direction: column; gap: .15rem; }
+.readout .k { font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-mute); }
+.readout .val { font-size: 1.15rem; }
+.readout .val.jun { color: var(--pose); }
+.readout .val.tar { color: var(--ponto); }
+.readout .val.ale { color: var(--alerta); }
+
+canvas.plot { display: block; width: 100%; height: 250px; touch-action: none; }
+canvas.plot.curto { height: 200px; }
+
+/* dois painéis lado a lado: espaço de trabalho | espaço de configuração */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
+.duo .pane { min-width: 0; }
+.duo .pane-lab {
+  font-family: var(--mono); font-size: .64rem; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--ink-mute); margin-bottom: .3rem; display: block;
+}
+.duo .pane-lab.jun { color: var(--pose); }
+.duo .pane-lab.tar { color: var(--ponto); }
+.duo canvas { display: block; width: 100%; height: 230px; touch-action: none; }
+@media (max-width: 34rem) { .duo { grid-template-columns: 1fr; } }
+
+.sliders { display: flex; flex-direction: column; gap: .55rem; margin-bottom: .9rem; }
+.sld { display: grid; grid-template-columns: 10.5rem 1fr 4.2rem; gap: .6rem; align-items: center; }
+.sld > label { font-family: var(--sans); font-size: .8rem; color: var(--ink-soft); }
+.sld > output {
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+  font-size: .85rem; color: var(--pose); text-align: right;
+}
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 1.05rem;
+  background: transparent; cursor: pointer; margin: 0;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: .3rem; background: var(--rule); border: 0; }
+input[type="range"]::-moz-range-track { height: .3rem; background: var(--rule); border: 0; }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: .95rem; height: .95rem; margin-top: -.33rem;
+  background: var(--pose); border: 0; border-radius: 50%;
+}
+input[type="range"]::-moz-range-thumb {
+  width: .95rem; height: .95rem; background: var(--pose); border: 0; border-radius: 50%;
+}
+input[type="number"] {
+  font-family: var(--mono); font-size: .95rem; width: 4.2rem; padding: .3rem .45rem;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
+}
+label.inl { font-family: var(--sans); font-size: .82rem; color: var(--ink-soft); display: inline-flex; align-items: center; gap: .4rem; }
+
+.res-line {
+  display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: baseline;
+  padding: .4rem 0; border-top: 1px solid var(--rule-soft);
+  font-family: var(--sans); font-size: .82rem; color: var(--ink-soft);
+}
+.res-line .n {
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+  font-size: 1.1rem; color: var(--ink);
+}
+.res-line.destaque .n { color: var(--pose); font-weight: 600; }
+.res-line small { display: block; color: var(--ink-mute); font-size: .88em; }
+
+.verdict { font-family: var(--sans); font-size: .82rem; margin-top: .8rem; padding: .5rem .7rem; border-left: 2px solid; }
+.verdict.ok { color: var(--pose); border-color: var(--pose); background: var(--pose-bg); }
+.verdict.bad { color: var(--alerta); border-color: var(--alerta); background: var(--alerta-bg); }
+
+
+/* barras de leitura (distâncias, erro numérico) */
+.bar-wrap { margin-top: .9rem; }
+.bar-row { display: grid; grid-template-columns: 11rem 1fr 5rem; gap: .6rem; align-items: center; font-family: var(--sans); font-size: .78rem; color: var(--ink-soft); margin-bottom: .35rem; }
+.bar-row .bar { height: .75rem; background: var(--surface-2); position: relative; }
+.bar-row .bar i { display: block; height: 100%; background: var(--alerta); }
+.bar-row.ok .bar i { background: var(--pose); }
+.bar-row .num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); }
+
+/* ---------- exercícios ---------- */
+
+.ex {
+  border: 1px solid var(--rule); border-left: 2px solid var(--ponto);
+  padding: .95rem 1.1rem; margin: 0 0 .9rem; background: var(--surface);
+}
+.ex .lab {
+  font-family: var(--mono); font-size: .66rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--ponto); display: block; margin-bottom: .35rem;
+}
+.ex p { margin: 0 0 .8rem; }
+.ex .sol { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--rule-soft); }
+.ex .sol[hidden] { display: none; }
+.ex .sol p:last-child { margin-bottom: 0; }
+.ex .sol .res { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 1.15rem; color: var(--ponto); }
+
+/* ---------- figuras e tabelas ---------- */
+
+figure { margin: 1.3rem 0; }
+figure img {
+  display: block; width: 100%; height: auto;
+  border: 1px solid var(--rule); background: #fff;
+}
+figcaption { font-family: var(--sans); font-size: .78rem; color: var(--ink-mute); margin-top: .5rem; }
+.fig-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 1.2rem 0; }
+.fig-grid figure { margin: 0; }
+
+.tri { width: 100%; border-collapse: collapse; margin: 1.2rem 0; }
+.tri th, .tri td { text-align: left; padding: .5rem .7rem; border-bottom: 1px solid var(--rule); }
+.tri th {
+  font-family: var(--sans); font-size: .7rem; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--ink-mute); font-weight: 600;
+}
+.tri td.p { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--pose); font-size: 1.02rem; }
+.tri td.q { font-family: var(--mono); font-size: .92rem; color: var(--ink-soft); }
+.tbl-scroll { overflow-x: auto; }
+
+.cols2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.2rem; }
+
+/* ============================================================
+   MODO APRESENTAÇÃO
+   ============================================================ */
+
+.hud { display: none; }
+
+:root[data-mode="present"] { font-size: calc(clamp(15px, 1.45vw, 30px) * var(--ps)); }
+
+:root[data-mode="present"] body { overflow: hidden; font-size: 1.12rem; line-height: 1.5; }
+:root[data-mode="present"] .rail { display: none; }
+:root[data-mode="present"] .shell { display: block; }
+:root[data-mode="present"] main { padding: 0; }
+:root[data-mode="present"] section,
+:root[data-mode="present"] .wrap,
+:root[data-mode="present"] .hero { display: contents; }
+
+:root[data-mode="present"] .slide { display: none; }
+:root[data-mode="present"] .slide.on {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: .7rem; position: fixed; inset: 0;
+  padding: 1.6rem clamp(1rem, 4vw, 4rem) 2.9rem;
+  overflow-y: auto; background: var(--paper);
+}
+:root[data-mode="present"] .defn,
+:root[data-mode="present"] .note,
+:root[data-mode="present"] .ex,
+:root[data-mode="present"] blockquote { margin-bottom: 0; }
+:root[data-mode="present"] .slide.on > * { width: 100%; max-width: 54rem; }
+:root[data-mode="present"] .slide.on > .sec-head { margin: 0 0 .2rem; }
+
+:root[data-mode="present"] h1 { font-size: 3rem; max-width: 22ch; }
+:root[data-mode="present"] h2 { font-size: 2rem; }
+:root[data-mode="present"] h3 { margin-top: 0; }
+:root[data-mode="present"] .dek { font-size: 1.35rem; max-width: 44ch; }
+:root[data-mode="present"] .eq { font-size: 1.6rem; margin: .9rem 0; }
+:root[data-mode="present"] canvas.plot { height: clamp(190px, 34vh, 460px); }
+:root[data-mode="present"] .duo canvas { height: clamp(180px, 32vh, 420px); }
+:root[data-mode="present"] .hero-fig canvas { height: clamp(120px, 20vh, 300px); }
+:root[data-mode="present"] figure img { max-height: 46vh; object-fit: contain; }
+:root[data-mode="present"] .sliders { gap: .35rem; margin-bottom: .6rem; }
+:root[data-mode="present"] .ctl { margin-bottom: .6rem; }
+:root[data-mode="present"] .res-line { padding: .3rem 0; }
+:root[data-mode="present"] .sec-head { margin: 0 0 1rem; }
+
+:root[data-mode="present"] .hud {
+  display: flex; align-items: center; gap: .7rem;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  padding: .4rem clamp(.6rem, 2vw, 2rem);
+  background: var(--surface); border-top: 1px solid var(--rule);
+  font-family: var(--sans); font-size: clamp(12px, .55rem, 20px); color: var(--ink-mute);
+}
+.hud .where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud .where b { color: var(--ink); font-weight: 600; }
+.hud .count, .hud .zoom {
+  font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: .04em; white-space: nowrap;
+}
+.hud button {
+  font-family: var(--sans); font-size: inherit; padding: .25rem .6rem;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.hud button:hover { border-color: var(--ink-mute); }
+.hud .sep { width: 1px; align-self: stretch; background: var(--rule); }
+.hud .bar { position: absolute; left: 0; top: -1px; height: 2px; background: var(--pose); transition: width .18s ease; }
+
+/* ---------- responsivo ---------- */
+
+@media (max-width: 62rem) {
+  .shell { grid-template-columns: 1fr; }
+  .rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); padding: 1.5rem; }
+  .rail nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 1.2rem; }
+  .rail-foot { margin-top: 1rem; }
+  .wrap { padding-left: 1.5rem; padding-right: 1.5rem; }
+  .sld { grid-template-columns: 7.5rem 1fr 4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+html { scroll-behavior: smooth; }
+
+/* ---------- matrizes numéricas vivas ---------- */
+
+.mtx-wrap { display: flex; gap: 1.1rem; flex-wrap: wrap; align-items: center; justify-content: center; margin: .9rem 0; }
+.mtx-lab { font-family: var(--serif); font-size: 1.15rem; }
+.mtx {
+  display: inline-block; position: relative; padding: .45rem .75rem;
+  font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .92rem;
+  border-left: 2px solid var(--ink-soft); border-right: 2px solid var(--ink-soft);
+}
+.mtx .r { display: grid; grid-auto-flow: column; justify-content: start; }
+.mtx .r > span { width: 5.2rem; text-align: right; padding: .06rem .25rem; }
+.mtx .r > span.c0 { color: var(--ex); }
+.mtx .r > span.c1 { color: var(--ey); }
+.mtx .r > span.c2 { color: var(--ez); }
+.mtx .r > span.c3 { color: var(--pose); }
+.mtx.q4 .r > span { width: 4.4rem; color: var(--ink); }
+
+.axis-key {
+  display: flex; gap: 1.1rem; flex-wrap: wrap; margin-top: .6rem;
+  font-family: var(--sans); font-size: .76rem; color: var(--ink-mute);
+}
+.axis-key span::before {
+  content: ""; display: inline-block; width: 1.1rem; height: 0;
+  border-top: 3px solid currentColor; vertical-align: middle; margin-right: .35rem;
+}
+.axis-key .kx { color: var(--ex); }
+.axis-key .ky { color: var(--ey); }
+.axis-key .kz { color: var(--ez); }
+
+/* ---------- cenas 3D e sequências ---------- */
+
+canvas.scene { display: block; width: 100%; height: 270px; touch-action: none; }
+canvas.strip { display: block; width: 100%; height: 165px; }
+.strip-lab {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem;
+  font-family: var(--sans); font-size: .74rem; color: var(--ink-mute); text-align: center;
+  margin-top: .2rem;
+}
+.seq-row { margin-bottom: 1rem; }
+.seq-row .tag {
+  font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--pose); display: block; margin-bottom: .25rem;
+}
+.seq-row.b .tag { color: var(--ponto); }
+
+/* ---------- grafo de poses ---------- */
+
+canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
+.chain {
+  font-family: var(--serif); font-size: 1.12rem; text-align: center;
+  padding: .7rem .4rem; margin-top: .6rem; overflow-x: auto; white-space: nowrap;
+  border-top: 1px solid var(--rule-soft);
+}
+.chain b { color: var(--pose); font-weight: 650; }
+.chain .op { color: var(--ink-mute); padding: 0 .12em; }
+
+/* ---------- tabela de sequências de Euler ---------- */
+
+.seq-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(4.2rem, 1fr)); gap: .4rem;
+  margin: 1rem 0;
+}
+.seq-grid span {
+  font-family: var(--mono); font-size: .82rem; text-align: center;
+  border: 1px solid var(--rule); padding: .35rem 0; color: var(--ink-soft);
+  background: var(--surface);
+}
+.seq-grid span.on { background: var(--pose); border-color: var(--pose); color: var(--paper); }
+
+/* pequenos ajustes do modo apresentação para os novos blocos */
+:root[data-mode="present"] canvas.scene { height: clamp(200px, 36vh, 470px); }
+:root[data-mode="present"] canvas.strip { height: clamp(130px, 22vh, 300px); }
+:root[data-mode="present"] canvas.graph { height: clamp(190px, 32vh, 420px); }
+:root[data-mode="present"] .mtx { font-size: 1rem; }
+:root[data-mode="present"] .chain { font-size: 1.3rem; }
+</style>
+
+<div class="shell">
+  <aside class="rail">
+    <div class="rail-brand">
+      <b>ECOM062</b>
+      Robótica · Aula 03<br>
+      Eng. de Computação · UFAL
+    </div>
+    <nav id="toc">
+      <a href="#referenciais"><span class="n">01</span><span>Referenciais</span></a>
+      <a href="#relativa"><span class="n">02</span><span>Pose é relativa</span></a>
+      <a href="#lie"><span class="n">03</span><span>Grupos de Lie</span></a>
+      <a href="#algebra"><span class="n">04</span><span>A álgebra da pose</span></a>
+      <a href="#grafo"><span class="n">05</span><span>Grafo de poses</span></a>
+      <a href="#rot2d"><span class="n">06</span><span>Rotação no plano</span></a>
+      <a href="#rot3d"><span class="n">07</span><span>Rotação em 3D</span></a>
+      <a href="#son"><span class="n">08</span><span>O grupo SO(n)</span></a>
+      <a href="#euler"><span class="n">09</span><span>Três ângulos</span></a>
+      <a href="#eixo"><span class="n">10</span><span>Ângulo-eixo</span></a>
+      <a href="#quat"><span class="n">11</span><span>Quatérnios</span></a>
+      <a href="#se3"><span class="n">12</span><span>Pose 3D e SE(3)</span></a>
+      <a href="#avancado"><span class="n">13</span><span>Distância e normalização</span></a>
+      <a href="#sintese"><span class="n">14</span><span>Síntese e atividades</span></a>
+    </nav>
+    <div class="rail-foot">
+      <button class="rail-btn accent" id="presentBtn" type="button">▶ Modo apresentação</button>
+      <button class="rail-btn" id="themeBtn" type="button">Tema: automático</button>
+      <span>Prof. Glauber R. Leite</span>
+    </div>
+  </aside>
+
+  <main>
+
+    <!-- ============ CAPA ============ -->
+    <header class="hero">
+      <div class="wrap">
+        <div class="slide" data-sec="Abertura">
+          <div>
+            <div class="eyebrow">Aula 03 · Representação de pose</div>
+            <h1>Onde o corpo está — e <em>para onde</em> ele aponta</h1>
+            <p class="dek">
+              Pose nunca é absoluta: é sempre de um referencial em relação a outro. Dessa única
+              ideia saem os grupos de Lie, as matrizes de rotação e os quatérnios.
+            </p>
+          </div>
+          <div class="hero-fig">
+            <canvas id="heroCanvas" aria-label="Um referencial fixo e um segundo referencial que translada e gira, ligados por uma seta que representa a pose relativa"></canvas>
+            <div class="hero-cap">
+              <span class="k-jun">referencial e pose relativa ξ</span>
+              <span class="k-tar">o ponto P visto pelos dois referenciais</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ 01 ============ -->
+    <section id="referenciais">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 01 · Referenciais">
+          <div class="sec-head">
+            <span class="n">§ 01</span>
+            <h2>Tudo começa com um referencial</h2>
+            <span class="sub">Antes de qualquer equação: em relação a quê estamos medindo?</span>
+          </div>
+          <figure>
+            <img src="./media/poses_real.png" alt="Cena de laboratório com referenciais desenhados sobre o chão, a base móvel, o braço, o efetuador, o objeto e a câmera">
+            <figcaption>Referenciais em um cenário real (Corke). Cada objeto de interesse carrega o seu.</figcaption>
+          </figure>
+          <p>
+            Chão <span class="v">{0}</span>, base móvel <span class="v">{M}</span>, base do braço
+            <span class="v">{B}</span>, efetuador <span class="v">{E}</span>, objeto
+            <span class="v">{P}</span>, câmera <span class="v">{C}</span>. A aula inteira é sobre
+            como <strong>relacionar</strong> esses referenciais.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 02 ============ -->
+    <section id="relativa">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 02 · Pose é relativa">
+          <div class="sec-head">
+            <span class="n">§ 02</span>
+            <h2>Pose é relativa</h2>
+            <span class="sub">Não existe “a pose” de um objeto — existe a pose <i>em relação a</i></span>
+          </div>
+          <div class="defn">
+            <span class="lab">Notação</span>
+            <p>
+              <span class="v">
+                <sup>A</sup>ξ<sub>B</sub>
+              </span>
+              é a pose do referencial <span class="v">{B}</span> <strong>expressa em</strong>
+              <span class="v">{A}</span>.
+            </p>
+          </div>
+          <ul>
+            <li>Dois movimentos rígidos <strong>diferentes</strong> levam <span class="v">{A}</span>
+              a lugares diferentes.</li>
+            <li>O <strong>mesmo</strong> movimento rígido, aplicado a pontos de partida diferentes,
+              chega a lugares diferentes.</li>
+          </ul>
+        </div>
+
+        <div class="slide" data-sec="§ 02 · Pose é relativa">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">O que muda e o que não muda</span>
+              <span class="h">mexa {A} e {B}; observe as três leituras</span>
+            </div>
+            <div class="demo-body">
+              <div class="sliders">
+                <div class="sld">
+                  <label for="relAx">{A} · <span class="v">x</span></label>
+                  <input type="range" id="relAx" min="-1.6" max="1.6" step="0.01" value="-1.05">
+                  <output id="relAxOut">−1,05</output>
+                </div>
+                <div class="sld">
+                  <label for="relAy">{A} · <span class="v">y</span></label>
+                  <input type="range" id="relAy" min="-1.0" max="1.0" step="0.01" value="-0.35">
+                  <output id="relAyOut">−0,35</output>
+                </div>
+                <div class="sld">
+                  <label for="relAt">{A} · θ</label>
+                  <input type="range" id="relAt" min="0" max="359" step="1" value="15">
+                  <output id="relAtOut">15°</output>
+                </div>
+                <div class="sld">
+                  <label for="relBx">{B} · <span class="v">x</span></label>
+                  <input type="range" id="relBx" min="-1.6" max="1.6" step="0.01" value="0.85">
+                  <output id="relBxOut">0,85</output>
+                </div>
+                <div class="sld">
+                  <label for="relBy">{B} · <span class="v">y</span></label>
+                  <input type="range" id="relBy" min="-1.0" max="1.0" step="0.01" value="0.5">
+                  <output id="relByOut">0,50</output>
+                </div>
+                <div class="sld">
+                  <label for="relBt">{B} · θ</label>
+                  <input type="range" id="relBt" min="0" max="359" step="1" value="70">
+                  <output id="relBtOut">70°</output>
+                </div>
+              </div>
+              <div class="ctl">
+                <button class="b primary" id="relWorld" type="button">Girar o mundo inteiro</button>
+                <button class="b" id="relReset" type="button">Reiniciar</button>
+              </div>
+              <canvas class="plot" id="relCanvas" aria-label="Referencial de mundo com dois referenciais A e B e a pose relativa entre eles"></canvas>
+              <div class="readout">
+                <div><span class="k"><sup>0</sup>ξ<sub>A</sub></span><span class="val" id="relOA">—</span></div>
+                <div><span class="k"><sup>0</sup>ξ<sub>B</sub></span><span class="val" id="relOB">—</span></div>
+                <div><span class="k"><sup>A</sup>ξ<sub>B</sub></span><span class="val jun" id="relAB">—</span></div>
+              </div>
+              <div class="verdict ok" id="relMsg">
+                Gire o mundo inteiro: as duas primeiras leituras mudam, a terceira <strong>não</strong>.
+                A pose relativa é a informação com significado físico.
+              </div>
+            </div>
+          </div>
+          <div class="note">
+            <span class="lab">Visualizador</span>
+            <p>
+              Vale abrir em 3D:
+              <a href="https://3dviewer.net/#model=https://github.com/petercorke/RVC3-python/blob/main/figures/3d/fig2_4.gltf">visualizador online</a>.
+            </p>
+          </div>
+          <figure style="max-width:14rem">
+            <img src="./media/qr_code_pose.png" alt="QR code que leva ao visualizador 3D">
+            <figcaption>QR code do visualizador.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 03 ============ -->
+    <section id="lie">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 03 · Grupos de Lie">
+          <div class="sec-head">
+            <span class="n">§ 03</span>
+            <h2>Grupos de Lie</h2>
+            <span class="sub">Rotação e movimento rígido têm <i>estrutura</i>, e a estrutura tem nome</span>
+          </div>
+          <p>
+            Rotações e movimentos de corpo rígido em duas e três dimensões podem ser representados
+            por matrizes com uma <strong>estrutura</strong> especial.
+          </p>
+          <div class="defn">
+            <span class="lab">Definição</span>
+            <p>Um <strong>grupo de Lie</strong> é um <strong>grupo</strong> que também é uma
+            <strong>variedade diferenciável</strong>.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 03 · Grupos de Lie">
+          <div class="defn">
+            <span class="lab">Definição — grupo algébrico</span>
+            <p>Estrutura matemática formada por elementos e um único operador. Um grupo
+            <span class="v">G</span> tem as propriedades:</p>
+            <ol>
+              <li><strong>Fechamento</strong>: se <span class="v">g</span><sub>1</sub>,
+                <span class="v">g</span><sub>2</sub> ∈ <span class="v">G</span>, então
+                <span class="v">g</span><sub>1</sub> ⋄ <span class="v">g</span><sub>2</sub> ∈
+                <span class="v">G</span>. Em geral <strong>não</strong> são comutativos:
+                <span class="v">g</span><sub>1</sub> ⋄ <span class="v">g</span><sub>2</sub> ≠
+                <span class="v">g</span><sub>2</sub> ⋄ <span class="v">g</span><sub>1</sub>.</li>
+              <li><strong>Associatividade</strong>:
+                (<span class="v">g</span><sub>1</sub> ⋄ <span class="v">g</span><sub>2</sub>) ⋄
+                <span class="v">g</span><sub>3</sub> = <span class="v">g</span><sub>1</sub> ⋄
+                (<span class="v">g</span><sub>2</sub> ⋄ <span class="v">g</span><sub>3</sub>).</li>
+              <li><strong>Identidade</strong>: existe <span class="v">I</span> ∈ <span class="v">G</span>
+                com <span class="v">g</span> ⋄ <span class="v">I</span> = <span class="v">I</span> ⋄
+                <span class="v">g</span> = <span class="v">g</span>.</li>
+              <li><strong>Inversa</strong>: para todo <span class="v">g</span> existe única
+                <span class="v">h</span> com <span class="v">g</span> ⋄ <span class="v">h</span> =
+                <span class="v">h</span> ⋄ <span class="v">g</span> = <span class="v">I</span>.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 03 · Grupos de Lie">
+          <div class="defn">
+            <span class="lab">Definição — variedade diferenciável</span>
+            <p>Uma <strong>variedade</strong> é uma estrutura topológica que, perto de cada ponto,
+            se parece localmente com o espaço euclidiano. Uma variedade <strong>diferenciável</strong>
+            tem estrutura suave: em qualquer ponto podemos construir vetores tangentes.</p>
+          </div>
+          <div class="note">
+            <span class="lab">Ponte com a aula 02</span>
+            <p>É a mesma ideia de topologia do <span class="v">C</span>-space: <i>SO</i>(3) parece
+            ℝ³ localmente (três ângulos bastam por perto), mas globalmente não é — e é exatamente
+            daí que vêm as singularidades que veremos no § 09.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 04 ============ -->
+    <section id="algebra">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 04 · A álgebra da pose">
+          <div class="sec-head">
+            <span class="n">§ 04</span>
+            <h2>A álgebra da pose</h2>
+            <span class="sub">Quatro operações, e todo o resto é consequência</span>
+          </div>
+          <p>
+            Os grupos que nos interessam: <strong><i>SE</i>(3)</strong> no espaço e
+            <strong><i>SE</i>(2)</strong> para movimento planar. Escrevendo o operador do grupo
+            como ⊕:
+          </p>
+          <div class="eq"><sup>X</sup>ξ<sub>Y</sub> ∈ <i>SE</i>(3)</div>
+          <div class="eq"><sup>A</sup>ξ<sub>C</sub> = <sup>A</sup>ξ<sub>B</sub> ⊕ <sup>B</sup>ξ<sub>C</sub></div>
+          <div class="eq"><sup>B</sup>ξ<sub>A</sub> = ⊖<sup>A</sup>ξ<sub>B</sub></div>
+          <div class="eq">
+            <sup>A</sup>ξ<sub>A</sub> = ∅, &nbsp;&nbsp;
+            <sup>A</sup>ξ<sub>B</sub> ⊖ <sup>A</sup>ξ<sub>B</sub> = ∅, &nbsp;&nbsp;
+            <sup>A</sup>ξ<sub>B</sub> ⊕ ∅ = <sup>A</sup>ξ<sub>B</sub>
+          </div>
+          <p>E a ação sobre um ponto:</p>
+          <div class="eq"><sup>A</sup><span class="v">P</span> = <sup>A</sup>ξ<sub>B</sub> · <sup>B</sup><span class="v">P</span></div>
+        </div>
+
+        <div class="slide" data-sec="§ 04 · A álgebra da pose">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">⊕, ⊖ e ∅ em <i>SE</i>(2)</span>
+              <span class="h">a ordem importa — troque e compare</span>
+            </div>
+            <div class="demo-body">
+              <div class="ctl">
+                <div class="seg" id="algSeg">
+                  <button type="button" data-k="ab" aria-pressed="true">ξ₁ ⊕ ξ₂</button>
+                  <button type="button" data-k="ba" aria-pressed="false">ξ₂ ⊕ ξ₁</button>
+                  <button type="button" data-k="inv" aria-pressed="false">⊖ξ₁</button>
+                  <button type="button" data-k="id" aria-pressed="false">ξ₁ ⊖ ξ₁ = ∅</button>
+                </div>
+              </div>
+              <div class="sliders">
+                <div class="sld">
+                  <label for="algT1">ξ₁ · θ</label>
+                  <input type="range" id="algT1" min="0" max="359" step="1" value="50">
+                  <output id="algT1Out">50°</output>
+                </div>
+                <div class="sld">
+                  <label for="algT2">ξ₂ · θ</label>
+                  <input type="range" id="algT2" min="0" max="359" step="1" value="0">
+                  <output id="algT2Out">0°</output>
+                </div>
+              </div>
+              <canvas class="plot" id="algCanvas" aria-label="Composição de duas poses planares mostrando que a ordem altera o resultado"></canvas>
+              <div class="readout">
+                <div><span class="k">ξ₁ = (x, y, θ)</span><span class="val" id="algV1">—</span></div>
+                <div><span class="k">ξ₂ = (x, y, θ)</span><span class="val" id="algV2">—</span></div>
+                <div><span class="k">resultado</span><span class="val jun" id="algVR">—</span></div>
+              </div>
+              <div class="verdict ok" id="algMsg"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 05 ============ -->
+    <section id="grafo">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 05 · Grafo de poses">
+          <div class="sec-head">
+            <span class="n">§ 05</span>
+            <h2>Grafo de poses</h2>
+            <span class="sub">Nós são referenciais, arestas são poses relativas conhecidas</span>
+          </div>
+          <p>
+            No cenário do laboratório, seguir dois caminhos diferentes do chão até o objeto tem de
+            dar o mesmo resultado — é o que fecha o laço:
+          </p>
+          <div class="eq">
+            <sup>0</sup>ξ<sub>M</sub> ⊕ <sup>M</sup>ξ<sub>B</sub> ⊕ <sup>B</sup>ξ<sub>E</sub> ⊕
+            <sup>E</sup>ξ<sub>P</sub> = <sup>0</sup>ξ<sub>C</sub> ⊕ <sup>C</sup>ξ<sub>P</sub>
+          </div>
+          <p>
+            Suponha que precisamos de <sup>E</sup>ξ<sub>P</sub>, que é desconhecida. Isolamos com as
+            propriedades do grupo:
+          </p>
+          <div class="eq">
+            <sup>E</sup>ξ<sub>P</sub> = ⊖<sup>B</sup>ξ<sub>E</sub> ⊖ <sup>M</sup>ξ<sub>B</sub> ⊖
+            <sup>0</sup>ξ<sub>M</sub> ⊕ <sup>0</sup>ξ<sub>C</sub> ⊕ <sup>C</sup>ξ<sub>P</sub>
+          </div>
+          <div class="note problema">
+            <span class="lab">Cuidado</span>
+            <p>Como o grupo <strong>não</strong> é comutativo, os ⊖ aparecem na ordem
+            <strong>inversa</strong> do caminho percorrido.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 05 · Grafo de poses">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Resolvedor de grafo de poses</span>
+              <span class="h">escolha qual aresta é a incógnita</span>
+            </div>
+            <div class="demo-body">
+              <div class="ctl">
+                <div class="seg" id="grfSeg">
+                  <button type="button" data-k="EP" aria-pressed="true"><sup>E</sup>ξ<sub>P</sub></button>
+                  <button type="button" data-k="MB" aria-pressed="false"><sup>M</sup>ξ<sub>B</sub></button>
+                  <button type="button" data-k="0C" aria-pressed="false"><sup>0</sup>ξ<sub>C</sub></button>
+                  <button type="button" data-k="CP" aria-pressed="false"><sup>C</sup>ξ<sub>P</sub></button>
+                </div>
+              </div>
+              <div class="duo">
+                <div class="pane">
+                  <span class="pane-lab jun">grafo de poses</span>
+                  <canvas class="graph" id="grfCanvas" aria-label="Grafo com os referenciais 0, M, B, E, C e P e as poses relativas entre eles"></canvas>
+                </div>
+                <div class="pane">
+                  <span class="pane-lab tar">os referenciais no plano</span>
+                  <canvas class="graph" id="grfScene" aria-label="Os mesmos referenciais desenhados no plano"></canvas>
+                </div>
+              </div>
+              <div class="chain" id="grfChain"></div>
+              <div class="readout">
+                <div><span class="k">incógnita</span><span class="val" id="grfWho">—</span></div>
+                <div><span class="k">resultado (x, y, θ)</span><span class="val jun" id="grfVal">—</span></div>
+                <div><span class="k">verificação do laço</span><span class="val" id="grfChk">—</span></div>
+              </div>
+              <div class="verdict ok">
+                Os valores numéricos são arbitrários (<i>SE</i>(2), para caber na tela), mas a
+                <strong>álgebra é a mesma</strong> de <i>SE</i>(3).
+              </div>
+            </div>
+          </div>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 1 · em dupla — 4 min</span>
+            <p>
+              Ainda no grafo acima, escreva <sup>M</sup>ξ<sub>B</sub> em função das demais arestas.
+              Confira depois na demo.
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p>Partindo do laço
+                <sup>0</sup>ξ<sub>M</sub> ⊕ <sup>M</sup>ξ<sub>B</sub> ⊕ <sup>B</sup>ξ<sub>E</sub> ⊕
+                <sup>E</sup>ξ<sub>P</sub> = <sup>0</sup>ξ<sub>C</sub> ⊕ <sup>C</sup>ξ<sub>P</sub>,
+                aplicamos ⊖<sup>0</sup>ξ<sub>M</sub> pela <strong>esquerda</strong> e
+                ⊖<sup>E</sup>ξ<sub>P</sub>, ⊖<sup>B</sup>ξ<sub>E</sub> pela <strong>direita</strong>:</p>
+              <p class="res" style="font-size:1.05rem">
+                <sup>M</sup>ξ<sub>B</sub> = ⊖<sup>0</sup>ξ<sub>M</sub> ⊕ <sup>0</sup>ξ<sub>C</sub> ⊕
+                <sup>C</sup>ξ<sub>P</sub> ⊖ <sup>E</sup>ξ<sub>P</sub> ⊖ <sup>B</sup>ξ<sub>E</sub>
+              </p>
+              <p>O lado por onde se aplica a inversa <strong>importa</strong>: em um grupo não
+              comutativo, ⊖ξ ⊕ η ≠ η ⊕ ⊖ξ.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 06 ============ -->
+    <section id="rot2d">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 06 · Rotação no plano">
+          <div class="sec-head">
+            <span class="n">§ 06</span>
+            <h2>Rotação no plano</h2>
+            <span class="sub">Cada coluna da matriz é um versor — essa é a leitura que vale para sempre</span>
+          </div>
+          <figure>
+            <img src="./media/rotation_2d.png" alt="Dois referenciais no plano defasados de um ângulo theta, com as projeções dos versores">
+            <figcaption>Rotação de θ em torno do eixo <span class="v">z</span> (Corke).</figcaption>
+          </figure>
+          <div class="eq">
+            <sup>A</sup><sub>B</sub><span class="v">R</span> =
+            <span class="mat"><span class="par">[</span><span class="col">
+              <span>cos θ&nbsp;&nbsp;−sen θ</span>
+              <span>sen θ&nbsp;&nbsp;&nbsp;&nbsp;cos θ</span>
+            </span><span class="par">]</span></span>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 06 · Rotação no plano">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">A matriz é feita dos versores</span>
+              <span class="h">gire θ e acompanhe as colunas</span>
+            </div>
+            <div class="demo-body">
+              <div class="sliders">
+                <div class="sld">
+                  <label for="r2dT">θ</label>
+                  <input type="range" id="r2dT" min="0" max="360" step="1" value="35">
+                  <output id="r2dTOut">35°</output>
+                </div>
+              </div>
+              <canvas class="plot" id="r2dCanvas" aria-label="Referencial girado de theta com o ponto P e suas coordenadas nos dois referenciais"></canvas>
+              <div class="mtx-wrap">
+                <span class="mtx-lab"><sup>A</sup><sub>B</sub><span class="v">R</span> =</span>
+                <span class="mtx" id="r2dMtx"></span>
+              </div>
+              <div class="axis-key">
+                <span class="kx">primeira coluna = x̂<sub>B</sub> visto de {A}</span>
+                <span class="ky">segunda coluna = ŷ<sub>B</sub> visto de {A}</span>
+              </div>
+              <div class="readout">
+                <div><span class="k"><sup>B</sup>P</span><span class="val" id="r2dPB">—</span></div>
+                <div><span class="k"><sup>A</sup>P = R · <sup>B</sup>P</span><span class="val tar" id="r2dPA">—</span></div>
+                <div><span class="k">det(R)</span><span class="val jun" id="r2dDet">1,000</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 07 ============ -->
+    <section id="rot3d">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 07 · Rotação em 3D">
+          <div class="sec-head">
+            <span class="n">§ 07</span>
+            <h2>Rotação em três dimensões</h2>
+            <span class="sub">Três rotações elementares — e uma armadilha</span>
+          </div>
+          <div class="mtx-wrap">
+            <span class="mtx-lab"><span class="v">R</span><sub>x</sub>(θ) =</span>
+            <span class="mtx" id="mtxRx"></span>
+          </div>
+          <div class="mtx-wrap">
+            <span class="mtx-lab"><span class="v">R</span><sub>y</sub>(θ) =</span>
+            <span class="mtx" id="mtxRy"></span>
+          </div>
+          <div class="mtx-wrap">
+            <span class="mtx-lab"><span class="v">R</span><sub>z</sub>(θ) =</span>
+            <span class="mtx" id="mtxRz"></span>
+          </div>
+          <div class="sliders" style="max-width:26rem;margin:1rem auto 0">
+            <div class="sld">
+              <label for="elemT">θ das três matrizes</label>
+              <input type="range" id="elemT" min="0" max="360" step="1" value="30">
+              <output id="elemTOut">30°</output>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 07 · Rotação em 3D">
+          <h3>Rotação não é comutativa</h3>
+          <figure>
+            <img src="./media/non-commutative.png" alt="Duas linhas de figuras mostrando o resultado de aplicar Rx e Ry em ordens diferentes">
+            <figcaption>Aplicando <span class="v">R</span><sub>x</sub>(π/2) e
+            <span class="v">R</span><sub>y</sub>(π/2) em ordens diferentes.</figcaption>
+          </figure>
+        </div>
+
+        <div class="slide" data-sec="§ 07 · Rotação em 3D">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Comprove: a ordem muda o resultado</span>
+              <span class="h">mesma dupla de rotações, ordens trocadas</span>
+            </div>
+            <div class="demo-body">
+              <div class="ctl">
+                <div class="seg" id="ncSeg">
+                  <button type="button" data-k="xy" aria-pressed="true">R<sub>x</sub>(90°) e R<sub>y</sub>(90°)</button>
+                  <button type="button" data-k="zx" aria-pressed="false">R<sub>z</sub>(90°) e R<sub>x</sub>(90°)</button>
+                  <button type="button" data-k="zy" aria-pressed="false">R<sub>z</sub>(90°) e R<sub>y</sub>(90°)</button>
+                </div>
+                <button class="b primary" id="ncRun" type="button">Animar</button>
+              </div>
+              <div class="seq-row a">
+                <span class="tag" id="ncTagA">ordem A</span>
+                <canvas class="strip" id="ncStripA" aria-label="Sequência de três quadros mostrando a primeira ordem de rotações"></canvas>
+                <div class="strip-lab"><span>pose original</span><span>após a 1ª rotação</span><span>após a 2ª rotação</span></div>
+              </div>
+              <div class="seq-row b">
+                <span class="tag" id="ncTagB">ordem B</span>
+                <canvas class="strip" id="ncStripB" aria-label="Sequência de três quadros mostrando a ordem inversa"></canvas>
+                <div class="strip-lab"><span>pose original</span><span>após a 1ª rotação</span><span>após a 2ª rotação</span></div>
+              </div>
+              <div class="axis-key">
+                <span class="kx">x</span><span class="ky">y</span><span class="kz">z</span>
+              </div>
+              <div class="readout">
+                <div><span class="k">distância entre os dois resultados</span><span class="val ale" id="ncDist">—</span></div>
+                <div><span class="k">‖R<sub>A</sub> − R<sub>B</sub>‖</span><span class="val" id="ncNorm">—</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 08 ============ -->
+    <section id="son">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 08 · O grupo SO(n)">
+          <div class="sec-head">
+            <span class="n">§ 08</span>
+            <h2>A matriz de rotação é membro do grupo ortogonal especial</h2>
+            <span class="sub">Rotação pura: ξ vira uma matriz de <i>SO</i>(n)</span>
+          </div>
+          <div class="eq">
+            <span class="v">R</span> ∈ <i>SO</i>(<span class="v">n</span>) ⊂
+            ℝ<sup><span class="v">n</span>×<span class="v">n</span></sup>
+          </div>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead><tr><th>Operação</th><th>Símbolo</th><th>Implementação</th></tr></thead>
+              <tbody>
+                <tr><td>composição</td><td class="q">ξ₁ ⊕ ξ₂</td><td class="q">R₁ R₂ — produto de matrizes</td></tr>
+                <tr><td>inversa</td><td class="q">⊖ξ</td><td class="q">R⁻¹ = Rᵀ — transposta</td></tr>
+                <tr><td>identidade</td><td class="q">∅</td><td class="q">Iₙ</td></tr>
+                <tr><td>transformação de vetor</td><td class="q">ξ · v</td><td class="q">R v</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Propriedades que definem o grupo: <span class="v">R</span><sup>⊤</sup><span class="v">R</span> =
+            <span class="v">I</span> e det(<span class="v">R</span>) = +1. A composição
+            <strong>não</strong> é comutativa.
+          </p>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 2 · individual — 3 min</span>
+            <p>
+              Mostre que, para <span class="v">R</span> ∈ <i>SO</i>(3),
+              <span class="v">R</span><sup>−1</sup> = <span class="v">R</span><sup>⊤</sup>.
+              Depois explique por que o mesmo <strong>não</strong> vale para
+              <span class="v">T</span> ∈ <i>SE</i>(3).
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p>As colunas de <span class="v">R</span> são versores ortonormais:
+              <span class="v">c</span><sub>i</sub> · <span class="v">c</span><sub>j</sub> = δ<sub>ij</sub>.
+              O elemento (i, j) de <span class="v">R</span><sup>⊤</sup><span class="v">R</span> é
+              exatamente <span class="v">c</span><sub>i</sub> · <span class="v">c</span><sub>j</sub>,
+              logo <span class="v">R</span><sup>⊤</sup><span class="v">R</span> =
+              <span class="v">I</span> e portanto
+              <span class="res">R<sup>−1</sup> = R<sup>⊤</sup></span>.</p>
+              <p>Em <i>SE</i>(3) a matriz tem também a translação, e a transposta jogaria
+              <span class="v">p</span> na última linha — não é sequer uma matriz de <i>SE</i>(3).
+              A inversa correta tem forma fechada:</p>
+              <p class="res" style="font-size:1rem">T<sup>−1</sup> = [ Rᵀ &nbsp; −Rᵀp ; 0 &nbsp; 1 ]</p>
+              <p>Interpretação: desfazer a rotação e <strong>depois</strong> desfazer a translação
+              já girada.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 09 ============ -->
+    <section id="euler">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 09 · Três ângulos">
+          <div class="sec-head">
+            <span class="n">§ 09</span>
+            <h2>Representação por três ângulos</h2>
+            <span class="sub">Três números para uma variedade que não é ℝ³</span>
+          </div>
+          <div class="defn">
+            <span class="lab">Teorema da rotação de Euler</span>
+            <p>Quaisquer dois referenciais ortonormais independentes podem ser relacionados por uma
+            sequência de rotações (não mais que três) em torno de eixos coordenados, em que duas
+            rotações sucessivas não podem ser em torno do mesmo eixo.</p>
+          </div>
+          <p>Isso dá <strong>12</strong> sequências possíveis:</p>
+          <div class="seq-grid">
+            <span>XYX</span><span>XZX</span><span>YXY</span><span>YZY</span>
+            <span>ZXZ</span><span class="on">ZYZ</span><span>XYZ</span><span>XZY</span>
+            <span>YZX</span><span>YXZ</span><span>ZXY</span><span class="on">ZYX</span>
+          </div>
+          <div class="note">
+            <span class="lab">Convenções que você vai encontrar</span>
+            <p><strong>ZYZ</strong> — dinâmica mecânica:
+              <span class="v">R</span>(φ, θ, ψ) = <span class="v">R</span><sub>z</sub>(φ)
+              <span class="v">R</span><sub>y</sub>(θ) <span class="v">R</span><sub>z</sub>(ψ)</p>
+            <p><strong>ZYX</strong> — <i>roll-pitch-yaw</i> de robôs móveis (XYZ em manipuladores):
+              <span class="v">R</span>(α, β, γ) = <span class="v">R</span><sub>z</sub>(γ)
+              <span class="v">R</span><sub>y</sub>(β) <span class="v">R</span><sub>x</sub>(α)</p>
+            <p>💡 “Ângulos de Euler” é termo ambíguo: quase sempre é uma convenção implícita da área.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 09 · Três ângulos">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Roll-pitch-yaw ao vivo</span>
+              <span class="h">leve β a ±90° e veja o que acontece</span>
+            </div>
+            <div class="demo-body">
+              <div class="ctl">
+                <div class="seg" id="rpySeg">
+                  <button type="button" data-k="zyx" aria-pressed="true">RPY · ZYX</button>
+                  <button type="button" data-k="zyz" aria-pressed="false">Euler · ZYZ</button>
+                </div>
+              </div>
+              <div class="sliders">
+                <div class="sld">
+                  <label for="rpyA" id="rpyLabA">α · roll (x)</label>
+                  <input type="range" id="rpyA" min="-180" max="180" step="1" value="35">
+                  <output id="rpyAOut">35°</output>
+                </div>
+                <div class="sld">
+                  <label for="rpyB" id="rpyLabB">β · pitch (y)</label>
+                  <input type="range" id="rpyB" min="-90" max="90" step="1" value="20">
+                  <output id="rpyBOut">20°</output>
+                </div>
+                <div class="sld">
+                  <label for="rpyG" id="rpyLabG">γ · yaw (z)</label>
+                  <input type="range" id="rpyG" min="-180" max="180" step="1" value="25">
+                  <output id="rpyGOut">25°</output>
+                </div>
+              </div>
+              <canvas class="scene" id="rpyCanvas" aria-label="Referencial em três dimensões girado pelos ângulos roll, pitch e yaw"></canvas>
+              <div class="mtx-wrap">
+                <span class="mtx-lab"><span class="v">R</span> =</span>
+                <span class="mtx" id="rpyMtx"></span>
+              </div>
+              <div class="axis-key"><span class="kx">x</span><span class="ky">y</span><span class="kz">z</span></div>
+              <div class="verdict ok" id="rpyMsg"></div>
+            </div>
+          </div>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 3 · em dupla — 5 min</span>
+            <p>
+              Na convenção ZYX, faça β = 90° na matriz expandida e mostre que
+              <span class="v">R</span> passa a depender apenas de (γ − α). Qual é a consequência
+              prática para um robô?
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p>Com β = 90° temos c<sub>β</sub> = 0 e s<sub>β</sub> = 1. Substituindo na matriz
+              expandida e usando as identidades de soma de ângulos:</p>
+              <p class="res" style="font-size:1rem">
+                R = [ 0 &nbsp; −sen(γ−α) &nbsp; cos(γ−α) ; 0 &nbsp; cos(γ−α) &nbsp; sen(γ−α) ; −1 &nbsp; 0 &nbsp; 0 ]
+              </p>
+              <p>Só (γ − α) sobrevive: α e γ passam a girar em torno do <strong>mesmo</strong> eixo.
+              Perdemos um grau de liberdade — é o <strong>gimbal lock</strong>.</p>
+              <p>Na prática: perto dessa configuração a cinemática inversa fica mal condicionada e
+              pequenas variações de orientação exigem variações enormes dos ângulos. Por isso
+              controle e planejamento costumam usar quatérnios ou matrizes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 10 ============ -->
+    <section id="eixo">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 10 · Ângulo-eixo">
+          <div class="sec-head">
+            <span class="n">§ 10</span>
+            <h2>Rotação ângulo-eixo</h2>
+            <span class="sub">Leve o eixo para <span class="v">z</span>, gire, e volte</span>
+          </div>
+          <figure>
+            <img src="./media/angle_axis.png" alt="Eixo k definido por azimute alfa e elevação beta, com rotação theta em torno dele">
+            <figcaption>O eixo <span class="v">k</span> descrito por α e β, e a rotação θ em torno dele.</figcaption>
+          </figure>
+          <div class="eq">
+            <span class="v">R</span><sub>k,θ</sub> =
+            <span class="v">R</span><sub>z,α</sub> <span class="v">R</span><sub>y,β</sub>
+            <span class="v">R</span><sub>z,θ</sub> <span class="v">R</span><sub>y,−β</sub>
+            <span class="v">R</span><sub>z,−α</sub>
+          </div>
+          <p>
+            Expandindo, chega-se à fórmula de <strong>Rodrigues</strong> — cada entrada é da forma
+            <span class="v">k</span><sub>i</sub><span class="v">k</span><sub>j</sub>(1 − c<sub>θ</sub>)
+            ± <span class="v">k</span><sub>l</sub>s<sub>θ</sub>.
+          </p>
+        </div>
+
+        <div class="slide" data-sec="§ 10 · Ângulo-eixo">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Eixo, ângulo e o autovetor</span>
+              <span class="h">o eixo é o único vetor que não se mexe</span>
+            </div>
+            <div class="demo-body">
+              <div class="sliders">
+                <div class="sld">
+                  <label for="aaA">α · azimute do eixo</label>
+                  <input type="range" id="aaA" min="0" max="360" step="1" value="110">
+                  <output id="aaAOut">110°</output>
+                </div>
+                <div class="sld">
+                  <label for="aaB">β · elevação do eixo</label>
+                  <input type="range" id="aaB" min="0" max="180" step="1" value="55">
+                  <output id="aaBOut">55°</output>
+                </div>
+                <div class="sld">
+                  <label for="aaT">θ · giro em torno de k</label>
+                  <input type="range" id="aaT" min="0" max="360" step="1" value="70">
+                  <output id="aaTOut">70°</output>
+                </div>
+              </div>
+              <canvas class="scene" id="aaCanvas" aria-label="Eixo de rotação k, referencial girado em torno dele e o rastro de um ponto"></canvas>
+              <div class="mtx-wrap">
+                <span class="mtx-lab"><span class="v">R</span><sub>k,θ</sub> =</span>
+                <span class="mtx" id="aaMtx"></span>
+              </div>
+              <div class="readout">
+                <div><span class="k">eixo k</span><span class="val" id="aaK">—</span></div>
+                <div><span class="k">‖R k − k‖</span><span class="val jun" id="aaEig">—</span></div>
+                <div><span class="k">traço(R) = 1 + 2cos θ</span><span class="val" id="aaTr">—</span></div>
+              </div>
+              <div class="verdict ok">
+                Como det(<span class="v">R</span>) = 1, sempre existe o autovalor λ = 1. O autovetor
+                correspondente satisfaz <span class="v">R v</span> = <span class="v">v</span>: é o
+                <strong>eixo de rotação</strong>.
+              </div>
+            </div>
+          </div>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 4 · individual — 4 min</span>
+            <p>
+              Considere <span class="v">R</span> = <span class="v">R</span><sub>x</sub>(90°)
+              <span class="v">R</span><sub>y</sub>(90°). Sem calculadora: qual é o eixo e qual é o
+              ângulo dessa rotação?
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p>Multiplicando, <span class="v">R</span> leva x̂ → ŷ → ẑ → x̂ (é a permutação
+              cíclica dos eixos).</p>
+              <p>Um vetor que não muda precisa ter as três componentes iguais, logo o eixo é
+              <span class="res">k = (1, 1, 1)/√3</span>.</p>
+              <p>Pelo traço: traço(<span class="v">R</span>) = 0 = 1 + 2cos θ ⇒ cos θ = −1/2 ⇒
+              <span class="res">θ = 120°</span>. Faz sentido: três giros de 120° em torno da
+              diagonal do cubo devolvem a identidade.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 11 ============ -->
+    <section id="quat">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 11 · Quatérnios">
+          <div class="sec-head">
+            <span class="n">§ 11</span>
+            <h2>ξ como quatérnio unitário</h2>
+            <span class="sub">Quatro números, sem singularidade, com um detalhe incômodo</span>
+          </div>
+          <div class="eq">q̂ ∈ S³ → <i>SO</i>(3) ⊂ ℝ<sup>3×3</sup></div>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead><tr><th>Operação</th><th>Implementação</th></tr></thead>
+              <tbody>
+                <tr><td>composição</td><td class="q">q̂₁ · q̂₂ — produto de quatérnios</td></tr>
+                <tr><td>inversa</td><td class="q">q̂* — conjugado</td></tr>
+                <tr><td>identidade</td><td class="q">1</td></tr>
+                <tr><td>transformação de vetor</td><td class="q">q̂ · ṽ · q̂*, com ṽ = 0⟨v⟩ quatérnio puro</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Também não é comutativo: q̂₁q̂₂ ≠ q̂₂q̂₁. E vale a regra que todo mundo esquece:
+            <strong>(q̂₁q̂₂)* = q̂₂* q̂₁*</strong>.
+          </p>
+        </div>
+
+        <div class="slide" data-sec="§ 11 · Quatérnios">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Quatérnio ↔ ângulo-eixo</span>
+              <span class="h">q̂ e −q̂ são a mesma rotação</span>
+            </div>
+            <div class="demo-body">
+              <div class="sliders">
+                <div class="sld">
+                  <label for="qA">α · azimute do eixo</label>
+                  <input type="range" id="qA" min="0" max="360" step="1" value="110">
+                  <output id="qAOut">110°</output>
+                </div>
+                <div class="sld">
+                  <label for="qB">β · elevação do eixo</label>
+                  <input type="range" id="qB" min="0" max="180" step="1" value="55">
+                  <output id="qBOut">55°</output>
+                </div>
+                <div class="sld">
+                  <label for="qT">θ</label>
+                  <input type="range" id="qT" min="0" max="360" step="1" value="100">
+                  <output id="qTOut">100°</output>
+                </div>
+              </div>
+              <div class="ctl">
+                <button class="b" id="qFlip" type="button">Trocar o sinal de q̂</button>
+              </div>
+              <canvas class="scene" id="qCanvas" aria-label="Referencial girado pelo quatérnio, com o eixo de rotação em destaque"></canvas>
+              <div class="mtx-wrap">
+                <span class="mtx-lab">q̂ = (w, x, y, z) =</span>
+                <span class="mtx q4" id="qMtx"></span>
+              </div>
+              <div class="readout">
+                <div><span class="k">‖q̂‖</span><span class="val" id="qNorm">1,0000</span></div>
+                <div><span class="k">w = cos(θ/2)</span><span class="val jun" id="qW">—</span></div>
+                <div><span class="k">d(q̂, −q̂) como rotação</span><span class="val" id="qD">0,0000</span></div>
+              </div>
+              <div class="verdict ok" id="qMsg">
+                Trocar o sinal dos quatro números dá <strong>a mesma matriz de rotação</strong>: é o
+                mapeamento duplo de S³ sobre <i>SO</i>(3).
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 12 ============ -->
+    <section id="se3">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 12 · Pose 3D e SE(3)">
+          <div class="sec-head">
+            <span class="n">§ 12</span>
+            <h2>Pose em três dimensões</h2>
+            <span class="sub">Juntando rotação e translação numa única conta</span>
+          </div>
+          <figure>
+            <img src="./media/handwrite_pose.png" alt="Esboço com os referenciais A e B e o ponto P, indicando que temos P em B mas queremos P em A">
+            <figcaption>Temos <sup>B</sup>P, queremos <sup>A</sup>P.</figcaption>
+          </figure>
+          <div class="defn">
+            <span class="lab">Vetores homogêneos</span>
+            <p>O operador til leva ℝ³ em ℙ³ acrescentando um 1 ao vetor
+              (<span class="v">P</span> vira <span class="v">P̃</span>); o operador inverso
+              ε(·): ℙ³ → ℝ³ o remove, de modo que ε(<sup>A</sup>P̃) = <sup>A</sup>P.</p>
+          </div>
+          <div class="eq">
+            <sup>A</sup>P̃ = <sup>A</sup><sub>B</sub><span class="v">T</span> <sup>B</sup>P̃,
+            &nbsp;&nbsp; <span class="v">T</span> =
+            <span class="mat"><span class="par">[</span><span class="col">
+              <span><sup>A</sup><sub>B</sub>R&nbsp;&nbsp;&nbsp;<sup>A</sup>P<sub>BORG</sub></span>
+              <span>0<sub>1×3</sub>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;1</span>
+            </span><span class="par">]</span></span>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 12 · Pose 3D e SE(3)">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Montando <span class="v">T</span> ∈ <i>SE</i>(3)</span>
+              <span class="h">o ponto P é o mesmo — mudam as coordenadas</span>
+            </div>
+            <div class="demo-body">
+              <div class="sliders">
+                <div class="sld">
+                  <label for="seR">rotação de {B} · yaw</label>
+                  <input type="range" id="seR" min="-180" max="180" step="1" value="40">
+                  <output id="seROut">40°</output>
+                </div>
+                <div class="sld">
+                  <label for="seP">rotação de {B} · pitch</label>
+                  <input type="range" id="seP" min="-90" max="90" step="1" value="20">
+                  <output id="sePOut">20°</output>
+                </div>
+                <div class="sld">
+                  <label for="seTx">translação <span class="v">x</span></label>
+                  <input type="range" id="seTx" min="-1.5" max="1.5" step="0.05" value="0.9">
+                  <output id="seTxOut">0,90</output>
+                </div>
+                <div class="sld">
+                  <label for="seTz">translação <span class="v">z</span></label>
+                  <input type="range" id="seTz" min="-1" max="1.5" step="0.05" value="0.5">
+                  <output id="seTzOut">0,50</output>
+                </div>
+              </div>
+              <canvas class="scene" id="seCanvas" aria-label="Referencial de mundo, referencial B transladado e girado, e um ponto P visto pelos dois"></canvas>
+              <div class="mtx-wrap">
+                <span class="mtx-lab"><sup>A</sup><sub>B</sub><span class="v">T</span> =</span>
+                <span class="mtx" id="seMtx"></span>
+              </div>
+              <div class="readout">
+                <div><span class="k"><sup>B</sup>P</span><span class="val" id="sePB">—</span></div>
+                <div><span class="k"><sup>A</sup>P = T <sup>B</sup>P̃</span><span class="val tar" id="sePA">—</span></div>
+                <div><span class="k">‖T<sup>−1</sup>T − I‖</span><span class="val jun" id="seInv">—</span></div>
+              </div>
+              <div class="verdict ok">
+                A quarta linha é sempre [0 0 0 1]: é o que garante que <span class="v">T</span>
+                represente movimento rígido, e não uma transformação afim qualquer.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 12 · Pose 3D e SE(3)">
+          <h3>ξ como par vetor-quatérnio</h3>
+          <div class="eq">(<span class="v">t</span>, q̂) ∈ ℝ³ × S³ → <i>SE</i>(3)</div>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead><tr><th>Operação</th><th>Implementação</th></tr></thead>
+              <tbody>
+                <tr><td>composição</td><td class="q">(t₁ + q̂₁ ⊙ t₂, &nbsp; q̂₁ · q̂₂)</td></tr>
+                <tr><td>inversa</td><td class="q">(−q̂* ⊙ t, &nbsp; q̂*)</td></tr>
+                <tr><td>identidade</td><td class="q">(0₃, 1)</td></tr>
+                <tr><td>transformação de vetor</td><td class="q">q̂ ⊙ v + t</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="note">
+            <span class="lab">Por que alguém usaria isso</span>
+            <p>7 números em vez de 16, sem singularidade, e renormalizar custa uma divisão. É o
+            formato usado em <i>SLAM</i>, otimização de grafos de pose e mensagens do ROS
+            (<span class="v">geometry_msgs/Pose</span> é exatamente um par posição + quatérnio).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 13 ============ -->
+    <section id="avancado">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 13 · Distância">
+          <div class="sec-head">
+            <span class="n">§ 13</span>
+            <h2>Distância entre poses</h2>
+            <span class="sub">“Quão longe” faz sentido para translação; para orientação, é preciso cuidado</span>
+          </div>
+          <div class="defn">
+            <span class="lab">Métrica de distância própria</span>
+            <ul>
+              <li><span class="v">d</span>(x, x) = 0</li>
+              <li><span class="v">d</span>(x, y) = <span class="v">d</span>(y, x) (simetria)</li>
+              <li><span class="v">d</span>(x, z) ≤ <span class="v">d</span>(x, y) + <span class="v">d</span>(y, z) (desigualdade triangular)</li>
+            </ul>
+          </div>
+          <div class="eq">
+            translação: <span class="v">d</span>(p₁, p₂) = ‖p₁ − p₂‖
+          </div>
+          <p>Para orientação, diferentemente, existe um <strong>limite superior</strong>:</p>
+          <div class="eq"><span class="v">d</span>(R₁, R₂) = ‖I − R₁R₂<sup>⊤</sup>‖ ∈ [0, 2]</div>
+          <div class="eq"><span class="v">d</span>(R₁, R₂) = ‖log R₁R₂<sup>⊤</sup>‖ ∈ [0, π]</div>
+          <div class="eq"><span class="v">d</span>(q̂₁, q̂₂) = 1 − |q̂₁ ⋄ q̂₂| ∈ [0, 1]</div>
+          <div class="eq">
+            <span class="v">d</span>(q̂₁, q̂₂) = 2 arctan
+            <span class="frac"><span>‖q̂₁ − q̂₂‖</span><span>‖q̂₁ + q̂₂‖</span></span> ∈ [0, π/2]
+          </div>
+          <div class="note problema">
+            <span class="lab">Mapeamento duplo</span>
+            <p>Como q̂ e −q̂ são a mesma rotação, <span class="v">d</span>(q̂, −q̂) precisa dar 0.
+            A saída prática é garantir que o quatérnio tenha sempre parte escalar
+            <strong>não-negativa</strong> (trocando pelo conjugado quando for o caso).</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 13 · Distância">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Quatro métricas, uma mesma rotação</span>
+              <span class="h">gire {B} e compare os limites</span>
+            </div>
+            <div class="demo-body">
+              <div class="sliders">
+                <div class="sld">
+                  <label for="dstT">ângulo entre as orientações</label>
+                  <input type="range" id="dstT" min="0" max="180" step="1" value="55">
+                  <output id="dstTOut">55°</output>
+                </div>
+                <div class="sld">
+                  <label for="dstA">eixo · azimute</label>
+                  <input type="range" id="dstA" min="0" max="360" step="1" value="110">
+                  <output id="dstAOut">110°</output>
+                </div>
+              </div>
+              <canvas class="scene" id="dstCanvas" aria-label="Dois referenciais sobrepostos com orientações diferentes"></canvas>
+              <p style="font-family:var(--sans);font-size:.78rem;color:var(--ink-mute);margin:.6rem 0 .2rem">
+                O número é o valor da métrica; a barra mostra a fração do limite superior de cada uma.
+              </p>
+              <div class="bar-wrap">
+                <div class="bar-row ok"><span>‖I − R₁R₂ᵀ‖ &nbsp;(≤ 2)</span><span class="bar"><i id="dstB1"></i></span><span class="num" id="dstV1">—</span></div>
+                <div class="bar-row ok"><span>‖log R₁R₂ᵀ‖ &nbsp;(≤ π)</span><span class="bar"><i id="dstB2"></i></span><span class="num" id="dstV2">—</span></div>
+                <div class="bar-row ok"><span>1 − |q̂₁ ⋄ q̂₂| &nbsp;(≤ 1)</span><span class="bar"><i id="dstB3"></i></span><span class="num" id="dstV3">—</span></div>
+                <div class="bar-row ok"><span>2 arctan(…) &nbsp;(≤ π/2)</span><span class="bar"><i id="dstB4"></i></span><span class="num" id="dstV4">—</span></div>
+              </div>
+              <div class="verdict ok" id="dstMsg"></div>
+            </div>
+          </div>
+          <figure>
+            <img src="./media/potential-fields.png" alt="Slide sobre potencial atrativo e repulsivo com as fórmulas do gradiente">
+            <figcaption>Aplicação: campos potenciais usam uma distância até o objetivo — e a
+            escolha da métrica de orientação muda o comportamento do controlador.</figcaption>
+          </figure>
+        </div>
+
+        <div class="slide" data-sec="§ 13 · Normalização">
+          <h3>Normalização</h3>
+          <div class="defn">
+            <span class="lab">Padrão</span>
+            <p>O IEEE-754 de precisão dupla (64 bits) tem cerca de 16 dígitos decimais de precisão.
+            Depois de muitas composições, o erro acumulado tira a matriz de <i>SO</i>(3).</p>
+          </div>
+          <p>
+            Assumindo <span class="v">R</span> = [c₀ c₁ c₂] e que a terceira coluna tem a direção
+            correta: c₂′ = c₂; depois tornamos todas ortogonais e por fim unitárias.
+          </p>
+          <div class="eq">c₀′ = c₁ × c₂′ &nbsp;&nbsp;&nbsp; c₁′ = c₂′ × c₀′ &nbsp;&nbsp;&nbsp;
+            c<sub>i</sub>″ = c<sub>i</sub>′ / ‖c<sub>i</sub>′‖</div>
+          <p>Em quatérnios, tudo isso vira uma divisão:</p>
+          <div class="eq">q̂′ = q̂ / ‖q̂‖</div>
+        </div>
+
+        <div class="slide" data-sec="§ 13 · Normalização">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">A deriva numérica é real</span>
+              <span class="h">componha milhares de vezes e veja a matriz sair do grupo</span>
+            </div>
+            <div class="demo-body">
+              <div class="ctl">
+                <button class="b primary" id="nrmStep" type="button">Compor 2 000 vezes</button>
+                <button class="b" id="nrmFix" type="button">Normalizar</button>
+                <button class="b" id="nrmReset" type="button">Reiniciar</button>
+                <label class="inl"><input type="checkbox" id="nrmAuto"> normalizar a cada composição</label>
+              </div>
+              <canvas class="plot curto" id="nrmCanvas" aria-label="Gráfico do erro de ortonormalidade em função do número de composições"></canvas>
+              <div class="readout">
+                <div><span class="k">composições</span><span class="val" id="nrmN">0</span></div>
+                <div><span class="k">‖RᵀR − I‖</span><span class="val ale" id="nrmErr">0</span></div>
+                <div><span class="k">det(R) − 1</span><span class="val" id="nrmDet">0</span></div>
+              </div>
+              <div class="verdict ok" id="nrmMsg">
+                Cada produto de matrizes injeta erro de arredondamento. Sem renormalizar, a
+                “rotação” deixa de preservar comprimentos — e o robô passa a encolher o mundo.
+              </div>
+            </div>
+          </div>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 5 · em dupla — 5 min</span>
+            <p>
+              Dado <sup>A</sup>ξ<sub>B</sub> = (2; 1; 30°) e <sup>B</sup>ξ<sub>C</sub> = (1; 0; 60°)
+              em <i>SE</i>(2), calcule <strong>(a)</strong> <sup>A</sup>ξ<sub>C</sub> e
+              <strong>(b)</strong> <sup>C</sup>ξ<sub>A</sub>.
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p><strong>(a)</strong> A translação compõe girada pela rotação anterior:
+              t = (2, 1) + R(30°)·(1, 0) = (2 + cos30°, 1 + sen30°) e os ângulos somam:</p>
+              <p><sup>A</sup>ξ<sub>C</sub> = <span class="res">(2,866; 1,500; 90°)</span></p>
+              <p><strong>(b)</strong> A inversa em <i>SE</i>(2): θ troca de sinal e
+              t′ = −R(−θ)·t. Com R(−90°)·(2,866; 1,500) = (1,500; −2,866):</p>
+              <p><sup>C</sup>ξ<sub>A</sub> = <span class="res">(−1,500; 2,866; −90°)</span></p>
+              <p>Confira: compor (a) com (b) precisa dar ∅ = (0; 0; 0°).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 14 ============ -->
+    <section id="sintese">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 14 · Síntese">
+          <div class="sec-head">
+            <span class="n">§ 14</span>
+            <h2>Síntese</h2>
+            <span class="sub">Quatro representações da mesma coisa — escolha pelo custo, não pelo gosto</span>
+          </div>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead>
+                <tr><th>Representação</th><th>Números</th><th>Composição</th><th>Ponto fraco</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Três ângulos (RPY/Euler)</td><td class="p">3</td><td class="q">produto de 3 matrizes</td><td>singularidade (<i>gimbal lock</i>)</td></tr>
+                <tr><td>Ângulo-eixo</td><td class="p">4</td><td class="q">via Rodrigues</td><td>θ = 0 é indefinido</td></tr>
+                <tr><td>Matriz <i>SO</i>(3)</td><td class="p">9</td><td class="q">R₁R₂</td><td>renormalizar é caro</td></tr>
+                <tr><td>Quatérnio unitário</td><td class="p">4</td><td class="q">q̂₁q̂₂</td><td>mapeamento duplo (q̂ ≡ −q̂)</td></tr>
+                <tr><td>Matriz <i>SE</i>(3)</td><td class="p">16</td><td class="q">T₁T₂</td><td>inversa ≠ transposta</td></tr>
+                <tr><td>Par vetor-quatérnio</td><td class="p">7</td><td class="q">(t₁ + q̂₁⊙t₂, q̂₁q̂₂)</td><td>duas estruturas para manter</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>Pose é sempre <strong>relativa</strong>; a notação <sup>A</sup>ξ<sub>B</sub> guarda isso.</li>
+            <li>⊕, ⊖, ∅ e · são as quatro operações — o resto é escolher a implementação.</li>
+            <li>O grupo <strong>não</strong> é comutativo: a ordem é parte da resposta.</li>
+            <li>Toda representação mínima de <i>SO</i>(3) por três números tem singularidade.</li>
+          </ul>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 6 · desafio — 6 min</span>
+            <p>
+              Um robô móvel tem a câmera montada 20 cm à frente e 30 cm acima do centro do robô,
+              apontando 15° para baixo. A câmera detecta um marcador a
+              <sup>C</sup>ξ<sub>M</sub> = (1,2 m à frente; 0; 0). <strong>(a)</strong> Escreva a
+              cadeia que dá <sup>R</sup>ξ<sub>M</sub>. <strong>(b)</strong> Se o robô girar 90° no
+              próprio eixo, o que muda em <sup>R</sup>ξ<sub>M</sub> e em <sup>0</sup>ξ<sub>M</sub>?
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p><strong>(a)</strong> <span class="res"><sup>R</sup>ξ<sub>M</sub> =
+              <sup>R</sup>ξ<sub>C</sub> ⊕ <sup>C</sup>ξ<sub>M</sub></span>, com
+              <sup>R</sup>ξ<sub>C</sub> a montagem fixa da câmera (translação (0,20; 0; 0,30) e
+              rotação de pitch −15°). É uma calibração: medida uma vez, vale sempre.</p>
+              <p><strong>(b)</strong> Girar o robô <strong>não muda</strong>
+              <sup>R</sup>ξ<sub>M</sub> se o marcador acompanhar o robô — mas o marcador é fixo no
+              mundo, então na prática <sup>C</sup>ξ<sub>M</sub> muda (o marcador sai do campo de
+              visão) e <sup>R</sup>ξ<sub>M</sub> muda junto. Já
+              <span class="res"><sup>0</sup>ξ<sub>M</sub> não muda</span>: o marcador não se moveu
+              no mundo. O que mudou foi <sup>0</sup>ξ<sub>R</sub>.</p>
+              <p>Moral da aula em uma frase: <strong>escolher o referencial certo é metade da
+              solução</strong>.</p>
+            </div>
+          </div>
+          <div class="note">
+            <span class="lab">Próxima aula</span>
+            <p>Com pose formalizada, o próximo passo é encadear poses ao longo dos elos de um robô:
+            <strong>cinemática direta</strong> e a convenção de Denavit-Hartenberg.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="hud" id="hud">
+  <span class="bar" id="hudBar"></span>
+  <span class="where" id="hudWhere"></span>
+  <span class="count" id="hudCount"></span>
+  <span class="sep"></span>
+  <button type="button" id="hudZoomOut" aria-label="Diminuir fonte">A−</button>
+  <span class="zoom" id="hudZoom">100%</span>
+  <button type="button" id="hudZoomIn" aria-label="Aumentar fonte">A+</button>
+  <span class="sep"></span>
+  <button type="button" id="hudPrev" aria-label="Slide anterior">←</button>
+  <button type="button" id="hudNext" aria-label="Próximo slide">→</button>
+  <button type="button" id="hudExit">Sair</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var TAU = Math.PI * 2, D2R = Math.PI / 180;
+
+  function css(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
+  function $(id) { return document.getElementById(id); }
+  function num(x, d) { return (Math.abs(x) < 5e-5 ? 0 : x).toFixed(d === undefined ? 2 : d).replace(".", ","); }
+  function degn(r) { var d = r / D2R; while (d > 180) d -= 360; while (d <= -180) d += 360; return Math.round(d); }
+
+  function wireSeg(id, cb) {
+    var el = $(id);
+    if (!el) return;
+    el.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button[data-k]");
+      if (!b) return;
+      Array.prototype.forEach.call(el.querySelectorAll("button[data-k]"), function (x) {
+        x.setAttribute("aria-pressed", String(x === b));
+      });
+      cb(b.getAttribute("data-k"));
+    });
+  }
+
+  function wireSld(id, outId, fmt, cb) {
+    var el = $(id), out = $(outId);
+    function upd() { out.textContent = fmt(parseFloat(el.value)); cb(parseFloat(el.value)); }
+    el.addEventListener("input", upd);
+    upd();
+  }
+
+  /* Devolve null quando o canvas não tem caixa de layout (slide oculto):
+     sem isso o buffer encolheria para 1px e viraria um bloco sólido ao voltar. */
+  function fit(canvas) {
+    if (!canvas) return null;
+    var r = canvas.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return null;
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, r.width, r.height);
+    return { ctx: ctx, w: r.width, h: r.height };
+  }
+
+  /* ============================================================
+     ÁLGEBRA
+     ============================================================ */
+
+  /* --- SE(2): pose planar {x, y, t} --- */
+  function se(x, y, t) { return { x: x, y: y, t: t }; }
+  function seMul(a, b) {
+    var c = Math.cos(a.t), s = Math.sin(a.t);
+    return se(a.x + c * b.x - s * b.y, a.y + s * b.x + c * b.y, a.t + b.t);
+  }
+  function seInv(a) {
+    var c = Math.cos(a.t), s = Math.sin(a.t);
+    return se(-(c * a.x + s * a.y), -(-s * a.x + c * a.y), -a.t);
+  }
+  function seChain(list) { return list.reduce(seMul, se(0, 0, 0)); }
+  function seTxt(p) { return "(" + num(p.x) + " ; " + num(p.y) + " ; " + degn(p.t) + "°)"; }
+  function seApply(p, v) {
+    var c = Math.cos(p.t), s = Math.sin(p.t);
+    return [p.x + c * v[0] - s * v[1], p.y + s * v[0] + c * v[1]];
+  }
+
+  /* --- matrizes 3x3 --- */
+  function mId() { return [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; }
+  function mMul(A, B) {
+    var C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) {
+      var s = 0;
+      for (var k = 0; k < 3; k++) s += A[i][k] * B[k][j];
+      C[i][j] = s;
+    }
+    return C;
+  }
+  function mVec(A, v) {
+    return [A[0][0] * v[0] + A[0][1] * v[1] + A[0][2] * v[2],
+            A[1][0] * v[0] + A[1][1] * v[1] + A[1][2] * v[2],
+            A[2][0] * v[0] + A[2][1] * v[1] + A[2][2] * v[2]];
+  }
+  function mT(A) { return [[A[0][0], A[1][0], A[2][0]], [A[0][1], A[1][1], A[2][1]], [A[0][2], A[1][2], A[2][2]]]; }
+  function mTrace(A) { return A[0][0] + A[1][1] + A[2][2]; }
+  function mDet(A) {
+    return A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1])
+         - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0])
+         + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+  }
+  function mFro(A) {
+    var s = 0;
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) s += A[i][j] * A[i][j];
+    return Math.sqrt(s);
+  }
+  function mSub(A, B) {
+    var C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) C[i][j] = A[i][j] - B[i][j];
+    return C;
+  }
+  function rotX(a) { var c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, -s], [0, s, c]]; }
+  function rotY(a) { var c = Math.cos(a), s = Math.sin(a); return [[c, 0, s], [0, 1, 0], [-s, 0, c]]; }
+  function rotZ(a) { var c = Math.cos(a), s = Math.sin(a); return [[c, -s, 0], [s, c, 0], [0, 0, 1]]; }
+  function rpyZYX(al, be, ga) { return mMul(rotZ(ga), mMul(rotY(be), rotX(al))); }
+  function eulZYZ(ph, th, ps) { return mMul(rotZ(ph), mMul(rotY(th), rotZ(ps))); }
+  function axisAngle(k, th) {
+    var c = Math.cos(th), s = Math.sin(th), v = 1 - c, x = k[0], y = k[1], z = k[2];
+    return [
+      [x * x * v + c,     x * y * v - z * s, x * z * v + y * s],
+      [x * y * v + z * s, y * y * v + c,     y * z * v - x * s],
+      [x * z * v - y * s, y * z * v + x * s, z * z * v + c]
+    ];
+  }
+  /* ângulo da rotação relativa entre duas matrizes */
+  function angBetween(A, B) {
+    var M = mMul(A, mT(B));
+    return Math.acos(Math.max(-1, Math.min(1, (mTrace(M) - 1) / 2)));
+  }
+  function sph(az, el) { /* direção unitária a partir de azimute e elevação medida do eixo z */
+    return [Math.sin(el) * Math.cos(az), Math.sin(el) * Math.sin(az), Math.cos(el)];
+  }
+
+  /* --- quatérnios [w, x, y, z] --- */
+  function qFromAxis(k, th) {
+    var s = Math.sin(th / 2);
+    return [Math.cos(th / 2), k[0] * s, k[1] * s, k[2] * s];
+  }
+  function qMul(a, b) {
+    return [a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+            a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+            a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+            a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]];
+  }
+  function qDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; }
+  function qNorm(q) { return Math.sqrt(qDot(q, q)); }
+  function qToR(q) {
+    var w = q[0], x = q[1], y = q[2], z = q[3];
+    return [
+      [1 - 2 * (y * y + z * z), 2 * (x * y - w * z),     2 * (x * z + w * y)],
+      [2 * (x * y + w * z),     1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+      [2 * (x * z - w * y),     2 * (y * z + w * x),     1 - 2 * (x * x + y * y)]
+    ];
+  }
+
+  /* ============================================================
+     DESENHO
+     ============================================================ */
+
+  /* câmera 2D: mundo (y para cima) → pixels */
+  function cam2(f, cx, cy, span) {
+    var s = Math.min(f.w / span, f.h / (span * 0.62));
+    return {
+      s: s,
+      x: function (X) { return f.w / 2 + (X - cx) * s; },
+      y: function (Y) { return f.h / 2 - (Y - cy) * s; }
+    };
+  }
+
+  /* câmera 3D ortográfica: azimute e elevação */
+  function cam3(f, opt) {
+    var az = opt.az, el = opt.el, s = opt.s;
+    var cx = f.w / 2 + (opt.dx || 0), cy = f.h / 2 + (opt.dy || 0);
+    var ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), sel = Math.sin(el);
+    var e1 = [-sa, ca, 0];
+    var e2 = [-ca * sel, -sa * sel, ce];
+    return {
+      s: s,
+      p: function (v) {
+        return [cx + s * (v[0] * e1[0] + v[1] * e1[1] + v[2] * e1[2]),
+                cy - s * (v[0] * e2[0] + v[1] * e2[1] + v[2] * e2[2])];
+      }
+    };
+  }
+
+  function arrow(ctx, a, b, head) {
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    if (L < 1) return;
+    dx /= L; dy /= L;
+    var h = head || 7, w = h * 0.45;
+    ctx.beginPath();
+    ctx.moveTo(b[0], b[1]);
+    ctx.lineTo(b[0] - dx * h - dy * w, b[1] - dy * h + dx * w);
+    ctx.lineTo(b[0] - dx * h + dy * w, b[1] - dy * h - dx * w);
+    ctx.closePath(); ctx.fill();
+  }
+
+  function grid2(ctx, f, c, step) {
+    ctx.save();
+    ctx.strokeStyle = css("--rule-soft"); ctx.lineWidth = 1;
+    for (var i = -6; i <= 6; i++) {
+      var X = c.x(i * step), Y = c.y(i * step);
+      ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, f.h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, Y); ctx.lineTo(f.w, Y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* chão em z = 0, para dar profundidade às cenas 3D */
+  function grid3(ctx, C, n, step) {
+    ctx.save();
+    ctx.strokeStyle = css("--rule-soft"); ctx.lineWidth = 1;
+    for (var i = -n; i <= n; i++) {
+      var a = C.p([i * step, -n * step, 0]), b = C.p([i * step, n * step, 0]);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      a = C.p([-n * step, i * step, 0]); b = C.p([n * step, i * step, 0]);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  var AXC = ["--ex", "--ey", "--ez"], AXN = ["x", "y", "z"];
+
+  /* referencial 2D: pose SE(2) */
+  function frame2(ctx, c, p, len, label, opt) {
+    opt = opt || {};
+    var o = [c.x(p.x), c.y(p.y)];
+    var cs = Math.cos(p.t), sn = Math.sin(p.t);
+    var dirs = [[cs, sn], [-sn, cs]];
+    for (var i = 0; i < 2; i++) {
+      var col = css(AXC[i]);
+      ctx.strokeStyle = col; ctx.fillStyle = col;
+      ctx.lineWidth = opt.w || 2.4;
+      ctx.globalAlpha = opt.alpha === undefined ? 1 : opt.alpha;
+      arrow(ctx, o, [o[0] + dirs[i][0] * len * c.s, o[1] - dirs[i][1] * len * c.s], 8);
+    }
+    ctx.globalAlpha = 1;
+    if (label) {
+      ctx.fillStyle = opt.labColor || css("--ink");
+      ctx.font = "600 13px " + css("--sans");
+      ctx.fillText(label, o[0] + (opt.ldx === undefined ? 7 : opt.ldx),
+                          o[1] + (opt.ldy === undefined ? 15 : opt.ldy));
+    }
+    return o;
+  }
+
+  /* referencial 3D: rotação R e origem t */
+  function frame3(ctx, C, R, t, len, label, opt) {
+    opt = opt || {};
+    var o = C.p(t);
+    for (var i = 0; i < 3; i++) {
+      var col = css(AXC[i]);
+      var end = C.p([t[0] + R[0][i] * len, t[1] + R[1][i] * len, t[2] + R[2][i] * len]);
+      ctx.strokeStyle = col; ctx.fillStyle = col;
+      ctx.lineWidth = opt.w || 2.6;
+      ctx.globalAlpha = opt.alpha === undefined ? 1 : opt.alpha;
+      arrow(ctx, o, end, 8);
+      if (opt.labels !== false) {
+        ctx.font = "600 11px " + css("--sans");
+        ctx.fillText(AXN[i], end[0] + 5, end[1] + 4);
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (label) {
+      ctx.fillStyle = css("--ink");
+      ctx.font = "600 13px " + css("--sans");
+      ctx.fillText(label, o[0] + (opt.ldx === undefined ? 6 : opt.ldx),
+                          o[1] + (opt.ldy === undefined ? 16 : opt.ldy));
+    }
+    return o;
+  }
+
+  /* preenche um <span class="mtx"> com as linhas de uma matriz */
+  function showMtx(id, M, d, cols) {
+    var el = $(id);
+    if (!el) return;
+    var html = "";
+    for (var i = 0; i < M.length; i++) {
+      html += '<span class="r">';
+      for (var j = 0; j < M[i].length; j++) {
+        html += '<span class="' + (cols === false ? "" : "c" + j) + '">' + num(M[i][j], d === undefined ? 3 : d) + "</span>";
+      }
+      html += "</span>";
+    }
+    el.innerHTML = html;
+  }
+
+  /* ---------------- tema ---------------- */
+  var themeBtn = $("themeBtn");
+  var modes = ["auto", "light", "dark"];
+  var labels = { auto: "Tema: automático", light: "Tema: claro", dark: "Tema: escuro" };
+  var mi = 0;
+  themeBtn.addEventListener("click", function () {
+    mi = (mi + 1) % modes.length;
+    var m = modes[mi];
+    if (m === "auto") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", m);
+    themeBtn.textContent = labels[m];
+    redrawAll();
+  });
+
+  /* ---------------- capa ---------------- */
+  var heroCanvas = $("heroCanvas");
+  function drawHero(p) {
+    var f = fit(heroCanvas);
+    if (!f) return;
+    var ctx = f.ctx;
+    var C = cam3(f, { az: 0.62, el: 0.42, s: Math.min(f.w, f.h * 3.4) * 0.115, dy: f.h * 0.22 });
+    grid3(ctx, C, 2, 0.75);
+
+    /* {0} fixo */
+    frame3(ctx, C, mId(), [0, 0, 0], 0.85, "{0}", { labels: false, w: 2.4 });
+
+    /* {B} percorre um arco girando */
+    var ph = p * TAU * 0.6;
+    var t = [1.9 * Math.cos(ph * 0.8 + 0.4), 1.9 * Math.sin(ph * 0.8 + 0.4), 0.35 + 0.3 * Math.sin(ph * 1.7)];
+    var R = rpyZYX(0.5 * Math.sin(ph * 1.3), 0.4 * Math.cos(ph), ph * 0.8 + 0.4);
+    var oB = frame3(ctx, C, R, t, 0.8, "{B}", { labels: false, w: 2.4 });
+
+    /* a seta ξ que liga os dois */
+    var o0 = C.p([0, 0, 0]);
+    ctx.save();
+    ctx.strokeStyle = css("--pose"); ctx.fillStyle = css("--pose");
+    ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
+    arrow(ctx, o0, oB, 8);
+    ctx.setLineDash([]);
+    ctx.font = "italic 13px " + css("--serif");
+    ctx.fillText("ξ", (o0[0] + oB[0]) / 2 + 6, (o0[1] + oB[1]) / 2 - 6);
+    ctx.restore();
+
+    /* ponto P, visto pelos dois referenciais */
+    var P = [-1.1, 1.4, 0.9];
+    var oP = C.p(P);
+    ctx.save();
+    ctx.strokeStyle = css("--ponto"); ctx.fillStyle = css("--ponto");
+    ctx.globalAlpha = .75; ctx.lineWidth = 1.2;
+    ctx.setLineDash([3, 3]);
+    [o0, oB].forEach(function (o) {
+      ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(oP[0], oP[1]); ctx.stroke();
+    });
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(oP[0], oP[1], 4.5, 0, TAU); ctx.fill();
+    ctx.font = "600 12px " + css("--sans");
+    ctx.fillText("P", oP[0] + 7, oP[1] - 6);
+    ctx.restore();
+  }
+
+  var heroP = 0, heroRun = !reduce;
+  function heroTick() {
+    if (!heroRun) { drawHero(heroP); return; }
+    heroP += 0.0016;
+    drawHero(heroP);
+    if (heroP < 1) requestAnimationFrame(heroTick);
+    else heroRun = false;
+  }
+
+  /* ---------------- §02 pose é relativa ---------------- */
+  var relCanvas = $("relCanvas");
+  var rel = { A: se(-1.05, -0.35, 15 * D2R), B: se(0.85, 0.5, 70 * D2R), w: 0 };
+  var relDefaults = { ax: -1.05, ay: -0.35, at: 15, bx: 0.85, by: 0.5, bt: 70 };
+
+  function drawRel() {
+    var f = fit(relCanvas);
+    if (!f) return;
+    var ctx = f.ctx, c = cam2(f, 0, 0, 4.6);
+    grid2(ctx, f, c, 0.5);
+
+    /* o "mundo" pode estar girado: aplica a mesma pose aos dois referenciais */
+    var W = se(0, 0, rel.w);
+    var A = seMul(W, rel.A), B = seMul(W, rel.B);
+    var AB = seMul(seInv(A), B);
+
+    frame2(ctx, c, seMul(W, se(0, 0, 0)), 0.55, "{0}", { alpha: .45, w: 2 });
+    frame2(ctx, c, A, 0.6, "{A}");
+    frame2(ctx, c, B, 0.6, "{B}");
+
+    /* seta de A para B */
+    ctx.save();
+    ctx.strokeStyle = css("--pose"); ctx.fillStyle = css("--pose");
+    ctx.setLineDash([5, 4]); ctx.lineWidth = 1.8;
+    arrow(ctx, [c.x(A.x), c.y(A.y)], [c.x(B.x), c.y(B.y)], 9);
+    ctx.setLineDash([]);
+    ctx.font = "italic 15px " + css("--serif");
+    ctx.fillText("ξ", (c.x(A.x) + c.x(B.x)) / 2 + 5, (c.y(A.y) + c.y(B.y)) / 2 - 7);
+    ctx.restore();
+
+    $("relOA").textContent = seTxt(A);
+    $("relOB").textContent = seTxt(B);
+    $("relAB").textContent = seTxt(AB);
+  }
+
+  wireSld("relAx", "relAxOut", function (v) { return num(v); }, function (v) { rel.A.x = v; drawRel(); });
+  wireSld("relAy", "relAyOut", function (v) { return num(v); }, function (v) { rel.A.y = v; drawRel(); });
+  wireSld("relAt", "relAtOut", function (v) { return v + "°"; }, function (v) { rel.A.t = v * D2R; drawRel(); });
+  wireSld("relBx", "relBxOut", function (v) { return num(v); }, function (v) { rel.B.x = v; drawRel(); });
+  wireSld("relBy", "relByOut", function (v) { return num(v); }, function (v) { rel.B.y = v; drawRel(); });
+  wireSld("relBt", "relBtOut", function (v) { return v + "°"; }, function (v) { rel.B.t = v * D2R; drawRel(); });
+
+  var relSpin = false;
+  $("relWorld").addEventListener("click", function () {
+    relSpin = !relSpin;
+    this.textContent = relSpin ? "Parar" : "Girar o mundo inteiro";
+    if (relSpin) relTick();
+  });
+  function relTick() {
+    if (!relSpin) return;
+    rel.w += 0.012;
+    drawRel();
+    requestAnimationFrame(relTick);
+  }
+  $("relReset").addEventListener("click", function () {
+    relSpin = false; rel.w = 0;
+    $("relWorld").textContent = "Girar o mundo inteiro";
+    $("relAx").value = relDefaults.ax; $("relAy").value = relDefaults.ay; $("relAt").value = relDefaults.at;
+    $("relBx").value = relDefaults.bx; $("relBy").value = relDefaults.by; $("relBt").value = relDefaults.bt;
+    ["relAx", "relAy", "relAt", "relBx", "relBy", "relBt"].forEach(function (id) {
+      $(id).dispatchEvent(new Event("input"));
+    });
+  });
+
+  /* ---------------- §04 álgebra em SE(2) ---------------- */
+  var algCanvas = $("algCanvas");
+  var alg = { x1: 1.0, y1: 0.0, t1: 50 * D2R, x2: 0.9, y2: 0.0, t2: 0, mode: "ab" };
+
+  function drawAlg() {
+    var f = fit(algCanvas);
+    if (!f) return;
+    var ctx = f.ctx, c = cam2(f, 0.3, 0.2, 4.2);
+    grid2(ctx, f, c, 0.5);
+
+    var x1 = se(alg.x1, alg.y1, alg.t1), x2 = se(alg.x2, alg.y2, alg.t2);
+    var res, txt;
+    if (alg.mode === "ab") { res = seMul(x1, x2); txt = "ξ₁ ⊕ ξ₂ — primeiro ξ₁, depois ξ₂ <strong>no referencial de ξ₁</strong>."; }
+    else if (alg.mode === "ba") { res = seMul(x2, x1); txt = "ξ₂ ⊕ ξ₁ — mesma dupla, ordem trocada, resultado diferente: o grupo não é comutativo."; }
+    else if (alg.mode === "inv") { res = seInv(x1); txt = "⊖ξ₁ desfaz ξ₁: primeiro desgira, depois destransla."; }
+    else { res = seMul(x1, seInv(x1)); txt = "ξ₁ ⊖ ξ₁ = ∅ — o resultado é exatamente a identidade, na origem e sem giro."; }
+
+    frame2(ctx, c, se(0, 0, 0), 0.5, "{0}", { alpha: .45, w: 2 });
+    frame2(ctx, c, x1, 0.5, "ξ₁", { alpha: .55 });
+    if (alg.mode === "ab" || alg.mode === "ba") frame2(ctx, c, alg.mode === "ab" ? seMul(x1, x2) : seMul(x2, x1), 0.6, "resultado");
+    else frame2(ctx, c, res, 0.6, "resultado");
+
+    /* rastro da composição */
+    ctx.save();
+    ctx.strokeStyle = css("--pose"); ctx.fillStyle = css("--pose");
+    ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+    arrow(ctx, [c.x(0), c.y(0)], [c.x(res.x), c.y(res.y)], 8);
+    ctx.restore();
+
+    $("algV1").textContent = seTxt(x1);
+    $("algV2").textContent = seTxt(x2);
+    $("algVR").textContent = seTxt(res);
+    var m = $("algMsg");
+    m.className = "verdict " + (alg.mode === "ba" ? "bad" : "ok");
+    m.innerHTML = txt;
+  }
+
+  wireSeg("algSeg", function (k) { alg.mode = k; drawAlg(); });
+  wireSld("algT1", "algT1Out", function (v) { return v + "°"; }, function (v) { alg.t1 = v * D2R; drawAlg(); });
+  wireSld("algT2", "algT2Out", function (v) { return v + "°"; }, function (v) { alg.t2 = v * D2R; drawAlg(); });
+
+  /* ---------------- §05 grafo de poses ---------------- */
+  var grfCanvas = $("grfCanvas"), grfScene = $("grfScene");
+  var grfUnknown = "EP";
+
+  /* arestas conhecidas (SE(2), valores arbitrários) */
+  var E = {
+    "0M": se(1.30, 0.30, 20 * D2R),
+    "MB": se(0.70, -0.15, 10 * D2R),
+    "BE": se(0.95, 0.85, 55 * D2R),
+    "EP": se(0.90, -0.30, -35 * D2R),
+    "0C": se(3.10, 2.30, 200 * D2R)
+  };
+  /* CP é definida de modo a fechar o laço exatamente */
+  E["CP"] = seMul(seInv(E["0C"]), seChain([E["0M"], E["MB"], E["BE"], E["EP"]]));
+
+  var grfSolve = {
+    EP: { seq: [["BE", 1], ["MB", 1], ["0M", 1], ["0C", 0], ["CP", 0]],
+          txt: '<b><sup>E</sup>ξ<sub>P</sub></b> = ⊖<sup>B</sup>ξ<sub>E</sub> ⊖ <sup>M</sup>ξ<sub>B</sub> ⊖ <sup>0</sup>ξ<sub>M</sub> ⊕ <sup>0</sup>ξ<sub>C</sub> ⊕ <sup>C</sup>ξ<sub>P</sub>' },
+    MB: { seq: [["0M", 1], ["0C", 0], ["CP", 0], ["EP", 1], ["BE", 1]],
+          txt: '<b><sup>M</sup>ξ<sub>B</sub></b> = ⊖<sup>0</sup>ξ<sub>M</sub> ⊕ <sup>0</sup>ξ<sub>C</sub> ⊕ <sup>C</sup>ξ<sub>P</sub> ⊖ <sup>E</sup>ξ<sub>P</sub> ⊖ <sup>B</sup>ξ<sub>E</sub>' },
+    "0C": { seq: [["0M", 0], ["MB", 0], ["BE", 0], ["EP", 0], ["CP", 1]],
+          txt: '<b><sup>0</sup>ξ<sub>C</sub></b> = <sup>0</sup>ξ<sub>M</sub> ⊕ <sup>M</sup>ξ<sub>B</sub> ⊕ <sup>B</sup>ξ<sub>E</sub> ⊕ <sup>E</sup>ξ<sub>P</sub> ⊖ <sup>C</sup>ξ<sub>P</sub>' },
+    CP: { seq: [["0C", 1], ["0M", 0], ["MB", 0], ["BE", 0], ["EP", 0]],
+          txt: '<b><sup>C</sup>ξ<sub>P</sub></b> = ⊖<sup>0</sup>ξ<sub>C</sub> ⊕ <sup>0</sup>ξ<sub>M</sub> ⊕ <sup>M</sup>ξ<sub>B</sub> ⊕ <sup>B</sup>ξ<sub>E</sub> ⊕ <sup>E</sup>ξ<sub>P</sub>' }
+  };
+
+  var grfLabel = { EP: "E → P", MB: "M → B", "0C": "0 → C", CP: "C → P" };
+
+  var grfNodes = {
+    "0": { x: .12, y: .78, lab: "{0}" },
+    "M": { x: .34, y: .78, lab: "{M}" },
+    "B": { x: .56, y: .78, lab: "{B}" },
+    "E": { x: .78, y: .78, lab: "{E}" },
+    "C": { x: .30, y: .20, lab: "{C}" },
+    "P": { x: .80, y: .20, lab: "{P}" }
+  };
+  var grfEdges = [
+    { k: "0M", a: "0", b: "M" }, { k: "MB", a: "M", b: "B" }, { k: "BE", a: "B", b: "E" },
+    { k: "EP", a: "E", b: "P" }, { k: "0C", a: "0", b: "C" }, { k: "CP", a: "C", b: "P" }
+  ];
+
+  function drawGraph() {
+    var f = fit(grfCanvas);
+    if (!f) return;
+    var ctx = f.ctx, pad = 26;
+    function P(n) { return [pad + grfNodes[n].x * (f.w - 2 * pad), pad + grfNodes[n].y * (f.h - 2 * pad)]; }
+
+    grfEdges.forEach(function (e) {
+      var a = P(e.a), b = P(e.b);
+      var unk = (e.k === grfUnknown);
+      ctx.save();
+      ctx.strokeStyle = unk ? css("--alerta") : css("--pose");
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.lineWidth = unk ? 2.4 : 1.6;
+      if (unk) ctx.setLineDash([6, 4]);
+      /* encurta a aresta para não invadir o nó */
+      var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+      var a2 = [a[0] + dx / L * 17, a[1] + dy / L * 17];
+      var b2 = [b[0] - dx / L * 17, b[1] - dy / L * 17];
+      arrow(ctx, a2, b2, 9);
+      ctx.setLineDash([]);
+      ctx.font = "11px " + css("--mono");
+      ctx.fillText(e.a + "→" + e.b, (a[0] + b[0]) / 2 - 10, (a[1] + b[1]) / 2 - 7);
+      ctx.restore();
+    });
+
+    Object.keys(grfNodes).forEach(function (n) {
+      var p = P(n);
+      ctx.fillStyle = css("--surface");
+      ctx.strokeStyle = css("--ink-soft");
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(p[0], p[1], 15, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = css("--ink");
+      ctx.font = "600 12px " + css("--sans");
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(grfNodes[n].lab, p[0], p[1]);
+      ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+    });
+  }
+
+  function drawGrfScene(sol) {
+    var f = fit(grfScene);
+    if (!f) return;
+    var ctx = f.ctx, c = cam2(f, 1.75, 1.15, 7.4);
+    grid2(ctx, f, c, 1.0);
+    var abs = {
+      "0": se(0, 0, 0),
+      "M": E["0M"],
+      "B": seChain([E["0M"], E["MB"]]),
+      "E": seChain([E["0M"], E["MB"], E["BE"]]),
+      "C": E["0C"]
+    };
+    abs["P"] = seChain([E["0M"], E["MB"], E["BE"], E["EP"]]);
+    /* deslocamentos escolhidos à mão para os rótulos não colidirem */
+    var labOff = { "0": [-8, 20], M: [2, 20], B: [2, 20], E: [-26, 16], C: [10, 4], P: [10, -8] };
+    Object.keys(abs).forEach(function (n) {
+      frame2(ctx, c, abs[n], 0.42, null, { w: 2.1, alpha: (n === "P" || n === "C") ? 1 : .8 });
+    });
+    ctx.fillStyle = css("--ink");
+    ctx.font = "600 12px " + css("--sans");
+    Object.keys(abs).forEach(function (n) {
+      var o = labOff[n];
+      ctx.fillText(grfNodes[n].lab, c.x(abs[n].x) + o[0], c.y(abs[n].y) + o[1]);
+    });
+    /* o caminho pelo braço e o caminho pela câmera */
+    ctx.save();
+    ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = css("--pose");
+    ctx.beginPath();
+    ["0", "M", "B", "E", "P"].forEach(function (n, i) {
+      var p = [c.x(abs[n].x), c.y(abs[n].y)];
+      if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+    });
+    ctx.stroke();
+    ctx.strokeStyle = css("--ponto");
+    ctx.beginPath();
+    ["0", "C", "P"].forEach(function (n, i) {
+      var p = [c.x(abs[n].x), c.y(abs[n].y)];
+      if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawGrf() {
+    var s = grfSolve[grfUnknown];
+    var val = seChain(s.seq.map(function (it) { return it[1] ? seInv(E[it[0]]) : E[it[0]]; }));
+    var truth = E[grfUnknown];
+    var err = Math.hypot(val.x - truth.x, val.y - truth.y) + Math.abs(degn(val.t - truth.t)) * D2R;
+    drawGraph();
+    drawGrfScene(val);
+    $("grfChain").innerHTML = s.txt;
+    $("grfWho").textContent = grfLabel[grfUnknown];
+    $("grfVal").textContent = seTxt(val);
+    $("grfChk").textContent = "erro " + err.toExponential(1).replace(".", ",");
+  }
+  wireSeg("grfSeg", function (k) { grfUnknown = k; drawGrf(); });
+
+  /* ---------------- §06 rotação no plano ---------------- */
+  var r2dCanvas = $("r2dCanvas");
+  var r2dT = 35 * D2R;
+  var R2D_P = [1.1, 0.45];   /* coordenadas do ponto em {B} */
+
+  function drawR2d() {
+    var f = fit(r2dCanvas);
+    if (!f) return;
+    var ctx = f.ctx, c = cam2(f, 0, 0, 4.0);
+    grid2(ctx, f, c, 0.5);
+
+    var cs = Math.cos(r2dT), sn = Math.sin(r2dT);
+    var PA = [cs * R2D_P[0] - sn * R2D_P[1], sn * R2D_P[0] + cs * R2D_P[1]];
+
+    frame2(ctx, c, se(0, 0, 0), 1.2, "{A}", { alpha: .4, w: 2, ldx: -34, ldy: 17 });
+    frame2(ctx, c, se(0, 0, r2dT), 1.2, "{B}", { w: 3, ldx: 8, ldy: 20 });
+
+    /* arco do ângulo */
+    ctx.save();
+    ctx.strokeStyle = css("--ink-mute"); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(c.x(0), c.y(0), 0.42 * c.s, -r2dT, 0); ctx.stroke();
+    ctx.fillStyle = css("--ink-soft");
+    ctx.font = "italic 14px " + css("--serif");
+    ctx.fillText("θ", c.x(0.48 * Math.cos(r2dT / 2)), c.y(0.48 * Math.sin(r2dT / 2)));
+    ctx.restore();
+
+    /* o ponto P */
+    ctx.save();
+    ctx.strokeStyle = css("--ponto"); ctx.fillStyle = css("--ponto");
+    ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(c.x(0), c.y(0)); ctx.lineTo(c.x(PA[0]), c.y(PA[1])); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(c.x(PA[0]), c.y(PA[1]), 5, 0, TAU); ctx.fill();
+    ctx.font = "600 12px " + css("--sans");
+    ctx.fillText("P", c.x(PA[0]) + 8, c.y(PA[1]) - 7);
+    ctx.restore();
+
+    showMtx("r2dMtx", [[cs, -sn], [sn, cs]], 3);
+    $("r2dPB").textContent = "(" + num(R2D_P[0]) + " ; " + num(R2D_P[1]) + ")";
+    $("r2dPA").textContent = "(" + num(PA[0]) + " ; " + num(PA[1]) + ")";
+    $("r2dDet").textContent = num(cs * cs + sn * sn, 3);
+  }
+  wireSld("r2dT", "r2dTOut", function (v) { return v + "°"; }, function (v) { r2dT = v * D2R; drawR2d(); });
+
+  /* ---------------- §07 matrizes elementares ---------------- */
+  function drawElem(th) {
+    showMtx("mtxRx", rotX(th), 3);
+    showMtx("mtxRy", rotY(th), 3);
+    showMtx("mtxRz", rotZ(th), 3);
+  }
+  var elemT = 30 * D2R;
+  wireSld("elemT", "elemTOut", function (v) { return v + "°"; }, function (v) { elemT = v * D2R; drawElem(elemT); });
+
+  /* ---------------- §07 não-comutatividade ---------------- */
+  var ncPairs = {
+    xy: { r1: rotX, r2: rotY, la: "primeiro Rx(90°), depois Ry(90°)", lb: "primeiro Ry(90°), depois Rx(90°)" },
+    zx: { r1: rotZ, r2: rotX, la: "primeiro Rz(90°), depois Rx(90°)", lb: "primeiro Rx(90°), depois Rz(90°)" },
+    zy: { r1: rotZ, r2: rotY, la: "primeiro Rz(90°), depois Ry(90°)", lb: "primeiro Ry(90°), depois Rz(90°)" }
+  };
+  var ncKey = "xy", ncPhase = 2, ncRun = false;
+
+  function ncMats(key) {
+    var p = ncPairs[key];
+    var A1 = p.r1(Math.PI / 2), A2 = p.r2(Math.PI / 2);
+    /* rotações em torno dos eixos do MUNDO: a segunda multiplica pela esquerda */
+    return { A1: A1, A2: A2, RA: mMul(A2, A1), RB: mMul(A1, A2) };
+  }
+
+  function drawStrip(canvas, steps) {
+    var f = fit(canvas);
+    if (!f) return;
+    var ctx = f.ctx;
+    var w3 = f.w / 3;
+    for (var i = 0; i < 3; i++) {
+      var C = cam3(f, { az: 0.72, el: 0.38, s: Math.min(w3, f.h) * 0.30, dx: -f.w / 2 + w3 * (i + .5), dy: f.h * 0.10 });
+      ctx.save();
+      ctx.globalAlpha = .5;
+      frame3(ctx, C, mId(), [0, 0, 0], 0.9, null, { alpha: .18, labels: false, w: 1.6 });
+      ctx.restore();
+      frame3(ctx, C, steps[i], [0, 0, 0], 1.0, null, { w: 3 });
+    }
+    ctx.strokeStyle = css("--rule-soft"); ctx.lineWidth = 1;
+    for (i = 1; i < 3; i++) {
+      ctx.beginPath(); ctx.moveTo(w3 * i, 8); ctx.lineTo(w3 * i, f.h - 8); ctx.stroke();
+    }
+  }
+
+  /* interpola entre I e R pelo ângulo-eixo, para a animação */
+  function slerpR(R, s) {
+    var th = Math.acos(Math.max(-1, Math.min(1, (mTrace(R) - 1) / 2)));
+    if (th < 1e-6) return mId();
+    var k = [(R[2][1] - R[1][2]), (R[0][2] - R[2][0]), (R[1][0] - R[0][1])];
+    var n = Math.hypot(k[0], k[1], k[2]);
+    if (n < 1e-9) return s < .5 ? mId() : R;
+    return axisAngle([k[0] / n, k[1] / n, k[2] / n], th * s);
+  }
+
+  function drawNc() {
+    var M = ncMats(ncKey), p = ncPairs[ncKey];
+    var ph = ncPhase;
+    var s1 = Math.max(0, Math.min(1, ph));
+    var s2 = Math.max(0, Math.min(1, ph - 1));
+    var stepsA = [mId(), slerpR(M.A1, s1), mMul(slerpR(M.A2, s2), M.A1)];
+    var stepsB = [mId(), slerpR(M.A2, s1), mMul(slerpR(M.A1, s2), M.A2)];
+    drawStrip($("ncStripA"), stepsA);
+    drawStrip($("ncStripB"), stepsB);
+    $("ncTagA").textContent = p.la;
+    $("ncTagB").textContent = p.lb;
+    var ang = angBetween(M.RA, M.RB) / D2R;
+    $("ncDist").textContent = Math.round(ang) + "°";
+    $("ncNorm").textContent = num(mFro(mSub(M.RA, M.RB)), 3);
+  }
+  wireSeg("ncSeg", function (k) { ncKey = k; ncPhase = 2; drawNc(); });
+  $("ncRun").addEventListener("click", function () {
+    if (ncRun) return;
+    ncRun = true; ncPhase = 0;
+    (function tick() {
+      ncPhase += 0.02;
+      if (ncPhase >= 2) { ncPhase = 2; ncRun = false; }
+      drawNc();
+      if (ncRun) requestAnimationFrame(tick);
+    })();
+  });
+
+  /* ---------------- §09 três ângulos ---------------- */
+  var rpyCanvas = $("rpyCanvas");
+  var rpy = { a: 35, b: 20, g: 25, conv: "zyx" };
+
+  function rpyR() {
+    return rpy.conv === "zyx"
+      ? rpyZYX(rpy.a * D2R, rpy.b * D2R, rpy.g * D2R)
+      : eulZYZ(rpy.a * D2R, rpy.b * D2R, rpy.g * D2R);
+  }
+
+  function drawRpy() {
+    var f = fit(rpyCanvas);
+    if (!f) return;
+    var ctx = f.ctx;
+    var C = cam3(f, { az: 0.68, el: 0.40, s: Math.min(f.w, f.h * 2.2) * 0.24, dy: f.h * 0.12 });
+    grid3(ctx, C, 2, 0.5);
+    frame3(ctx, C, mId(), [0, 0, 0], 1.15, "{A}", { alpha: .28, labels: false, w: 2, ldx: -34, ldy: 18 });
+    var R = rpyR();
+    frame3(ctx, C, R, [0, 0, 0], 1.25, "{B}", { w: 3.4, ldx: 8, ldy: 20 });
+    showMtx("rpyMtx", R, 3);
+
+    var m = $("rpyMsg");
+    var sing = rpy.conv === "zyx" ? Math.abs(Math.abs(rpy.b) - 90) : Math.min(Math.abs(rpy.b), Math.abs(rpy.b - 180));
+    if (sing < 6) {
+      m.className = "verdict bad";
+      m.innerHTML = rpy.conv === "zyx"
+        ? "<strong>Gimbal lock.</strong> Com β = ±90° os eixos de α e γ coincidem: mexa os dois e veja que só a diferença γ − α tem efeito. Um grau de liberdade sumiu."
+        : "<strong>Singularidade.</strong> Com θ = 0 (ou 180°) as rotações φ e ψ são em torno do mesmo eixo: só a soma importa.";
+    } else {
+      m.className = "verdict ok";
+      m.innerHTML = rpy.conv === "zyx"
+        ? "Convenção ZYX: R = R<sub>z</sub>(γ) R<sub>y</sub>(β) R<sub>x</sub>(α) — leia da direita para a esquerda, todas em torno dos eixos do mundo."
+        : "Convenção ZYZ: R = R<sub>z</sub>(φ) R<sub>y</sub>(θ) R<sub>z</sub>(ψ) — o primeiro e o terceiro eixos são o mesmo.";
+    }
+  }
+
+  wireSeg("rpySeg", function (k) {
+    rpy.conv = k;
+    var bEl = $("rpyB");
+    if (k === "zyx") {
+      $("rpyLabA").textContent = "α · roll (x)"; $("rpyLabB").textContent = "β · pitch (y)"; $("rpyLabG").textContent = "γ · yaw (z)";
+      bEl.min = -90; bEl.max = 90; if (+bEl.value > 90) bEl.value = 90;
+    } else {
+      $("rpyLabA").textContent = "φ · primeiro z"; $("rpyLabB").textContent = "θ · y"; $("rpyLabG").textContent = "ψ · segundo z";
+      bEl.min = 0; bEl.max = 180;
+    }
+    bEl.dispatchEvent(new Event("input"));
+    drawRpy();
+  });
+  wireSld("rpyA", "rpyAOut", function (v) { return v + "°"; }, function (v) { rpy.a = v; drawRpy(); });
+  wireSld("rpyB", "rpyBOut", function (v) { return v + "°"; }, function (v) { rpy.b = v; drawRpy(); });
+  wireSld("rpyG", "rpyGOut", function (v) { return v + "°"; }, function (v) { rpy.g = v; drawRpy(); });
+
+  /* ---------------- §10 ângulo-eixo ---------------- */
+  var aaCanvas = $("aaCanvas");
+  var aa = { a: 110, b: 55, t: 70 };
+
+  function drawAa() {
+    var f = fit(aaCanvas);
+    if (!f) return;
+    var ctx = f.ctx;
+    var C = cam3(f, { az: 0.68, el: 0.40, s: Math.min(f.w, f.h * 2.2) * 0.24, dy: f.h * 0.12 });
+    grid3(ctx, C, 2, 0.5);
+    var k = sph(aa.a * D2R, aa.b * D2R);
+    var R = axisAngle(k, aa.t * D2R);
+
+    frame3(ctx, C, mId(), [0, 0, 0], 1.1, null, { alpha: .22, labels: false, w: 2 });
+
+    /* o eixo k, atravessando a origem */
+    ctx.save();
+    ctx.strokeStyle = css("--pose"); ctx.fillStyle = css("--pose"); ctx.lineWidth = 2.2;
+    var a = C.p([-k[0] * 1.5, -k[1] * 1.5, -k[2] * 1.5]);
+    var b = C.p([k[0] * 1.7, k[1] * 1.7, k[2] * 1.7]);
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    ctx.setLineDash([]);
+    arrow(ctx, C.p([k[0] * 1.4, k[1] * 1.4, k[2] * 1.4]), b, 9);
+    ctx.font = "italic 14px " + css("--serif");
+    ctx.fillText("k", b[0] + 7, b[1] - 5);
+    ctx.restore();
+
+    /* rastro de um ponto girando em torno de k */
+    var v0 = Math.abs(k[2]) < .9 ? [0, 0, 1] : [1, 0, 0];
+    var perp = [k[1] * v0[2] - k[2] * v0[1], k[2] * v0[0] - k[0] * v0[2], k[0] * v0[1] - k[1] * v0[0]];
+    var pn = Math.hypot(perp[0], perp[1], perp[2]);
+    perp = [perp[0] / pn * 1.1, perp[1] / pn * 1.1, perp[2] / pn * 1.1];
+    ctx.save();
+    ctx.strokeStyle = css("--ponto"); ctx.fillStyle = css("--ponto"); ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (var i = 0; i <= 60; i++) {
+      var q = mVec(axisAngle(k, (i / 60) * aa.t * D2R), perp);
+      var pp = C.p(q);
+      if (i === 0) ctx.moveTo(pp[0], pp[1]); else ctx.lineTo(pp[0], pp[1]);
+    }
+    ctx.stroke();
+    var end = C.p(mVec(R, perp));
+    ctx.beginPath(); ctx.arc(end[0], end[1], 4.5, 0, TAU); ctx.fill();
+    ctx.restore();
+
+    frame3(ctx, C, R, [0, 0, 0], 1.2, null, { w: 3.2 });
+
+    showMtx("aaMtx", R, 3);
+    $("aaK").textContent = "(" + num(k[0]) + " ; " + num(k[1]) + " ; " + num(k[2]) + ")";
+    var Rk = mVec(R, k);
+    $("aaEig").textContent = Math.hypot(Rk[0] - k[0], Rk[1] - k[1], Rk[2] - k[2]).toExponential(1).replace(".", ",");
+    $("aaTr").textContent = num(mTrace(R), 3) + " = " + num(1 + 2 * Math.cos(aa.t * D2R), 3);
+  }
+  wireSld("aaA", "aaAOut", function (v) { return v + "°"; }, function (v) { aa.a = v; drawAa(); });
+  wireSld("aaB", "aaBOut", function (v) { return v + "°"; }, function (v) { aa.b = v; drawAa(); });
+  wireSld("aaT", "aaTOut", function (v) { return v + "°"; }, function (v) { aa.t = v; drawAa(); });
+
+  /* ---------------- §11 quatérnios ---------------- */
+  var qCanvas = $("qCanvas");
+  var qs = { a: 110, b: 55, t: 100, sign: 1 };
+
+  function drawQ() {
+    var f = fit(qCanvas);
+    if (!f) return;
+    var ctx = f.ctx;
+    var C = cam3(f, { az: 0.68, el: 0.40, s: Math.min(f.w, f.h * 2.2) * 0.24, dy: f.h * 0.12 });
+    grid3(ctx, C, 2, 0.5);
+    var k = sph(qs.a * D2R, qs.b * D2R);
+    var q = qFromAxis(k, qs.t * D2R).map(function (v) { return v * qs.sign; });
+    var R = qToR(q);
+
+    frame3(ctx, C, mId(), [0, 0, 0], 1.1, null, { alpha: .22, labels: false, w: 2 });
+    ctx.save();
+    ctx.strokeStyle = css("--pose"); ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+    var a = C.p([-k[0] * 1.4, -k[1] * 1.4, -k[2] * 1.4]), b = C.p([k[0] * 1.6, k[1] * 1.6, k[2] * 1.6]);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    ctx.restore();
+    frame3(ctx, C, R, [0, 0, 0], 1.2, null, { w: 3.2 });
+
+    showMtx("qMtx", [q], 4, false);
+    $("qNorm").textContent = num(qNorm(q), 4);
+    $("qW").textContent = num(q[0], 4) + " = " + num(Math.cos(qs.t * D2R / 2) * qs.sign, 4);
+    var qn = q.map(function (v) { return -v; });
+    $("qD").textContent = num(angBetween(qToR(q), qToR(qn)) / D2R, 4) + "°";
+    $("qMsg").innerHTML = qs.sign > 0
+      ? "Trocar o sinal dos quatro números dá <strong>a mesma matriz de rotação</strong>: é o mapeamento duplo de S³ sobre <i>SO</i>(3)."
+      : "Sinal trocado: os quatro números mudaram, o referencial <strong>não se mexeu</strong>. Por isso a distância entre quatérnios precisa tratar q̂ e −q̂ como iguais.";
+  }
+  wireSld("qA", "qAOut", function (v) { return v + "°"; }, function (v) { qs.a = v; drawQ(); });
+  wireSld("qB", "qBOut", function (v) { return v + "°"; }, function (v) { qs.b = v; drawQ(); });
+  wireSld("qT", "qTOut", function (v) { return v + "°"; }, function (v) { qs.t = v; drawQ(); });
+  $("qFlip").addEventListener("click", function () { qs.sign *= -1; drawQ(); });
+
+  /* ---------------- §12 SE(3) ---------------- */
+  var seCanvas = $("seCanvas");
+  var se3 = { yaw: 40, pitch: 20, tx: 0.9, tz: 0.5 };
+  var SE_P = [0.8, 0.5, 0.3];  /* ponto expresso em {B} */
+
+  function se3T() {
+    var R = mMul(rotZ(se3.yaw * D2R), rotY(se3.pitch * D2R));
+    var t = [se3.tx, 0, se3.tz];
+    return { R: R, t: t };
+  }
+
+  function drawSe3() {
+    var f = fit(seCanvas);
+    if (!f) return;
+    var ctx = f.ctx;
+    var C = cam3(f, { az: 0.68, el: 0.40, s: Math.min(f.w, f.h * 2.2) * 0.20, dy: f.h * 0.14 });
+    grid3(ctx, C, 3, 0.5);
+    var T = se3T();
+    frame3(ctx, C, mId(), [0, 0, 0], 0.85, "{A}", { alpha: .55, labels: false, w: 2.2 });
+    frame3(ctx, C, T.R, T.t, 0.85, "{B}", { w: 3 });
+
+    var PA = mVec(T.R, SE_P).map(function (v, i) { return v + T.t[i]; });
+    var oA = C.p([0, 0, 0]), oB = C.p(T.t), oP = C.p(PA);
+
+    ctx.save();
+    ctx.strokeStyle = css("--pose"); ctx.fillStyle = css("--pose");
+    ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
+    arrow(ctx, oA, oB, 8);
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = css("--ponto"); ctx.fillStyle = css("--ponto");
+    ctx.lineWidth = 1.4; ctx.globalAlpha = .8; ctx.setLineDash([3, 3]);
+    [oA, oB].forEach(function (o) { ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(oP[0], oP[1]); ctx.stroke(); });
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(oP[0], oP[1], 5, 0, TAU); ctx.fill();
+    ctx.font = "600 12px " + css("--sans");
+    ctx.fillText("P", oP[0] + 8, oP[1] - 6);
+    ctx.restore();
+
+    var M4 = [
+      [T.R[0][0], T.R[0][1], T.R[0][2], T.t[0]],
+      [T.R[1][0], T.R[1][1], T.R[1][2], T.t[1]],
+      [T.R[2][0], T.R[2][1], T.R[2][2], T.t[2]],
+      [0, 0, 0, 1]
+    ];
+    showMtx("seMtx", M4, 2);
+    $("sePB").textContent = "(" + num(SE_P[0]) + " ; " + num(SE_P[1]) + " ; " + num(SE_P[2]) + ")";
+    $("sePA").textContent = "(" + num(PA[0]) + " ; " + num(PA[1]) + " ; " + num(PA[2]) + ")";
+
+    /* T⁻¹ pela forma fechada, conferida numericamente */
+    var Rt = mT(T.R), ti = mVec(Rt, T.t).map(function (v) { return -v; });
+    var back = mVec(Rt, PA).map(function (v, i) { return v + ti[i]; });
+    var err = Math.hypot(back[0] - SE_P[0], back[1] - SE_P[1], back[2] - SE_P[2]);
+    $("seInv").textContent = err.toExponential(1).replace(".", ",");
+  }
+  wireSld("seR", "seROut", function (v) { return v + "°"; }, function (v) { se3.yaw = v; drawSe3(); });
+  wireSld("seP", "sePOut", function (v) { return v + "°"; }, function (v) { se3.pitch = v; drawSe3(); });
+  wireSld("seTx", "seTxOut", function (v) { return num(v); }, function (v) { se3.tx = v; drawSe3(); });
+  wireSld("seTz", "seTzOut", function (v) { return num(v); }, function (v) { se3.tz = v; drawSe3(); });
+
+  /* ---------------- §13 distâncias ---------------- */
+  var dstCanvas = $("dstCanvas");
+  var dst = { t: 55, a: 110 };
+
+  function drawDst() {
+    var f = fit(dstCanvas);
+    if (!f) return;
+    var ctx = f.ctx;
+    var C = cam3(f, { az: 0.68, el: 0.40, s: Math.min(f.w, f.h * 2.2) * 0.24, dy: f.h * 0.12 });
+    grid3(ctx, C, 2, 0.5);
+    var k = sph(dst.a * D2R, 65 * D2R);
+    var R1 = mId(), R2 = axisAngle(k, dst.t * D2R);
+    frame3(ctx, C, R1, [0, 0, 0], 1.15, "{1}", { alpha: .45, labels: false, w: 2.2, ldx: -32, ldy: 18 });
+    frame3(ctx, C, R2, [0, 0, 0], 1.25, "{2}", { w: 3.2, ldx: 8, ldy: 20 });
+
+    var th = angBetween(R1, R2);                 /* ângulo da rotação relativa */
+    var d1 = 2 * Math.abs(Math.sin(th / 2));     /* ‖I − R₁R₂ᵀ‖ na norma 2 */
+    var d2 = th;                                 /* ‖log R₁R₂ᵀ‖ */
+    var q1 = [1, 0, 0, 0], q2 = qFromAxis(k, dst.t * D2R);
+    var d3 = 1 - Math.abs(qDot(q1, q2));
+    var s = qDot(q1, q2) < 0 ? -1 : 1;
+    var qa = q2.map(function (v) { return v * s; });
+    var dif = Math.hypot(q1[0] - qa[0], q1[1] - qa[1], q1[2] - qa[2], q1[3] - qa[3]);
+    var som = Math.hypot(q1[0] + qa[0], q1[1] + qa[1], q1[2] + qa[2], q1[3] + qa[3]);
+    var d4 = 2 * Math.atan(dif / som);
+
+    var vals = [[d1, 2], [d2, Math.PI], [d3, 1], [d4, Math.PI / 2]];
+    vals.forEach(function (v, i) {
+      $("dstB" + (i + 1)).style.width = (v[0] / v[1] * 100) + "%";
+      $("dstV" + (i + 1)).textContent = num(v[0], 3);
+    });
+    $("dstMsg").innerHTML = "Ângulo da rotação relativa: <strong>" + Math.round(th / D2R) +
+      "°</strong>. As quatro métricas crescem juntas, mas com limites diferentes " +
+      "(2, π, 1 e π/2) — por isso nunca se comparam valores de métricas distintas. " +
+      "A primeira usa a norma 2 (maior valor singular), que é o que garante o limite 2.";
+  }
+  wireSld("dstT", "dstTOut", function (v) { return v + "°"; }, function (v) { dst.t = v; drawDst(); });
+  wireSld("dstA", "dstAOut", function (v) { return v + "°"; }, function (v) { dst.a = v; drawDst(); });
+
+  /* ---------------- §13 normalização e deriva ---------------- */
+  var nrmCanvas = $("nrmCanvas");
+  var nrm = { R: mId(), n: 0, hist: [[0, 1e-8]] };
+  var NRM_STEP = rotZ(0.017);
+
+  /* produto forçando precisão simples: é onde a deriva aparece rápido */
+  function mMulF32(A, B) {
+    var C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) {
+      var s = 0;
+      for (var k = 0; k < 3; k++) s = Math.fround(s + Math.fround(A[i][k] * B[k][j]));
+      C[i][j] = s;
+    }
+    return C;
+  }
+  function orthoErr(R) { return mFro(mSub(mMul(mT(R), R), mId())); }
+  function normalize(R) {
+    var c = [[R[0][0], R[1][0], R[2][0]], [R[0][1], R[1][1], R[2][1]], [R[0][2], R[1][2], R[2][2]]];
+    function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function unit(v) { var n = Math.hypot(v[0], v[1], v[2]); return [v[0] / n, v[1] / n, v[2] / n]; }
+    var c2 = c[2], c0 = cross(c[1], c2), c1 = cross(c2, c0);
+    c0 = unit(c0); c1 = unit(c1); c2 = unit(c2);
+    return [[c0[0], c1[0], c2[0]], [c0[1], c1[1], c2[1]], [c0[2], c1[2], c2[2]]];
+  }
+
+  function drawNrm() {
+    var f = fit(nrmCanvas);
+    if (!f) return;
+    var ctx = f.ctx, pad = 30;
+    var maxN = Math.max(4000, nrm.n);
+    function X(n) { return pad + (n / maxN) * (f.w - pad - 12); }
+    function Y(e) { /* log10 de 1e-9 a 1e-1 */
+      var l = Math.log(Math.max(e, 1e-9)) / Math.LN10;
+      return f.h - 20 - ((l + 9) / 8) * (f.h - 34);
+    }
+    ctx.strokeStyle = css("--rule-soft"); ctx.lineWidth = 1;
+    ctx.fillStyle = css("--ink-mute"); ctx.font = "10px " + css("--mono");
+    for (var e = -9; e <= -1; e += 2) {
+      var y = Y(Math.pow(10, e));
+      ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(f.w - 12, y); ctx.stroke();
+      ctx.fillText("1e" + e, 2, y + 3);
+    }
+    ctx.strokeStyle = css("--alerta"); ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    nrm.hist.forEach(function (h, i) {
+      var px = X(h[0]), py = Y(h[1]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.fillStyle = css("--ink-mute"); ctx.font = "10px " + css("--mono");
+    ctx.fillText(String(maxN) + " composições", f.w - 110, f.h - 5);
+
+    $("nrmN").textContent = String(nrm.n);
+    $("nrmErr").textContent = orthoErr(nrm.R).toExponential(1).replace(".", ",");
+    $("nrmDet").textContent = (mDet(nrm.R) - 1).toExponential(1).replace(".", ",");
+  }
+
+  $("nrmStep").addEventListener("click", function () {
+    var auto = $("nrmAuto").checked;
+    for (var i = 0; i < 2000; i++) {
+      nrm.R = mMulF32(nrm.R, NRM_STEP);
+      if (auto) nrm.R = normalize(nrm.R);
+      nrm.n++;
+      if (nrm.n % 50 === 0) nrm.hist.push([nrm.n, orthoErr(nrm.R)]);
+    }
+    var m = $("nrmMsg");
+    m.className = "verdict " + (orthoErr(nrm.R) > 1e-5 ? "bad" : "ok");
+    m.innerHTML = auto
+      ? "Com renormalização a cada passo, o erro fica preso no piso da precisão usada — o custo é uma raiz e algumas multiplicações por composição."
+      : "Sem renormalizar, o erro cresce sem parar: a “rotação” deixa de preservar comprimentos e o robô passa a encolher (ou esticar) o mundo.";
+    drawNrm();
+  });
+  $("nrmFix").addEventListener("click", function () {
+    nrm.R = normalize(nrm.R);
+    nrm.hist.push([nrm.n, orthoErr(nrm.R)]);
+    var m = $("nrmMsg");
+    m.className = "verdict ok";
+    m.innerHTML = "Uma passada de Gram-Schmidt (dois produtos vetoriais e três divisões) devolve a " +
+      "matriz ao grupo: o erro cai para o piso da precisão. É barato — o caro seria fazer isso a cada composição.";
+    drawNrm();
+  });
+  $("nrmReset").addEventListener("click", function () {
+    nrm.R = mId(); nrm.n = 0; nrm.hist = [[0, 1e-8]];
+    var m = $("nrmMsg");
+    m.className = "verdict ok";
+    m.innerHTML = "R = I, erro zero. Componha algumas milhares de vezes e acompanhe o gráfico.";
+    drawNrm();
+  });
+
+  /* ---------------- exercícios ---------------- */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-reveal]"), function (btn) {
+    btn.addEventListener("click", function () {
+      var sol = btn.parentNode.querySelector(".sol");
+      if (sol.hasAttribute("hidden")) { sol.removeAttribute("hidden"); btn.textContent = "Ocultar resolução"; }
+      else { sol.setAttribute("hidden", ""); btn.textContent = "Mostrar resolução"; }
+    });
+  });
+
+  /* ---------------- navegação (documento) ---------------- */
+  var links = Array.prototype.slice.call(document.querySelectorAll("#toc a"));
+  var secs = links.map(function (a) { return document.querySelector(a.getAttribute("href")); });
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      if (isPresent()) return;
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var i = secs.indexOf(e.target);
+        links.forEach(function (a, j) { a.classList.toggle("on", j === i); });
+      });
+    }, { rootMargin: "-15% 0px -75% 0px" });
+    secs.forEach(function (s) { if (s) io.observe(s); });
+  }
+
+  /* ============================================================
+     MODO APRESENTAÇÃO
+     ============================================================ */
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var cur = 0;
+  var hudWhere = $("hudWhere"), hudCount = $("hudCount");
+  var hudBar = $("hudBar"), hudZoom = $("hudZoom");
+
+  function isPresent() { return root.getAttribute("data-mode") === "present"; }
+
+  var ps = 1;
+  try {
+    var saved = parseFloat(localStorage.getItem("ecom062-ps"));
+    if (isFinite(saved) && saved >= .6 && saved <= 2.2) ps = saved;
+  } catch (e) {}
+
+  function applyPs() {
+    root.style.setProperty("--ps", String(ps));
+    hudZoom.textContent = Math.round(ps * 100) + "%";
+    try { localStorage.setItem("ecom062-ps", String(ps)); } catch (e) {}
+    redrawAll();
+  }
+  function bumpPs(d) { ps = Math.min(2.2, Math.max(.6, Math.round((ps + d) * 100) / 100)); applyPs(); }
+
+  $("hudZoomIn").addEventListener("click", function () { bumpPs(.1); });
+  $("hudZoomOut").addEventListener("click", function () { bumpPs(-.1); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, j) { s.classList.toggle("on", j === cur); });
+    hudWhere.innerHTML = "<b>" + (slides[cur].getAttribute("data-sec") || "") + "</b>";
+    hudCount.textContent = (cur + 1) + " / " + slides.length;
+    hudBar.style.width = (((cur + 1) / slides.length) * 100) + "%";
+    slides[cur].scrollTop = 0;
+    redrawAll();
+  }
+
+  function enterPresent() {
+    var best = 0, bestD = Infinity, mid = window.scrollY + window.innerHeight / 3;
+    slides.forEach(function (s, j) {
+      var el = s.firstElementChild;
+      if (!el) return;
+      var d = Math.abs(el.getBoundingClientRect().top + window.scrollY - mid);
+      if (d < bestD) { bestD = d; best = j; }
+    });
+    root.setAttribute("data-mode", "present");
+    if (root.requestFullscreen) root.requestFullscreen().catch(function () {});
+    applyPs();
+    show(best);
+  }
+
+  function exitPresent() {
+    root.removeAttribute("data-mode");
+    slides.forEach(function (s) { s.classList.remove("on"); });
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    var el = slides[cur] && slides[cur].firstElementChild;
+    if (el) el.scrollIntoView({ block: "center" });
+    redrawAll();
+  }
+
+  $("presentBtn").addEventListener("click", enterPresent);
+  $("hudExit").addEventListener("click", exitPresent);
+  $("hudNext").addEventListener("click", function () { show(cur + 1); });
+  $("hudPrev").addEventListener("click", function () { show(cur - 1); });
+
+  document.addEventListener("fullscreenchange", function () {
+    if (!document.fullscreenElement && isPresent()) exitPresent();
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.target.tagName === "INPUT") return;
+    if (!isPresent()) {
+      if (ev.key === "p" || ev.key === "P") { ev.preventDefault(); enterPresent(); }
+      return;
+    }
+    switch (ev.key) {
+      case "ArrowRight": case "PageDown": case " ": case "Enter":
+        ev.preventDefault(); show(cur + 1); break;
+      case "ArrowLeft": case "PageUp":
+        ev.preventDefault(); show(cur - 1); break;
+      case "Home": ev.preventDefault(); show(0); break;
+      case "End": ev.preventDefault(); show(slides.length - 1); break;
+      case "+": case "=": ev.preventDefault(); bumpPs(.1); break;
+      case "-": case "_": ev.preventDefault(); bumpPs(-.1); break;
+      case "0": ev.preventDefault(); ps = 1; applyPs(); break;
+      case "Escape": exitPresent(); break;
+    }
+  });
+
+  /* ---------------- redraw ---------------- */
+  function redrawAll() {
+    drawHero(heroP); drawRel(); drawAlg(); drawGrf(); drawR2d(); drawElem(elemT);
+    drawNc(); drawRpy(); drawAa(); drawQ(); drawSe3(); drawDst(); drawNrm();
+  }
+  window.addEventListener("resize", redrawAll);
+
+  hudZoom.textContent = Math.round(ps * 100) + "%";
+  redrawAll();
+  heroTick();
+})();
+</script>
