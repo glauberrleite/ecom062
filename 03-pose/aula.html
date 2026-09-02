@@ -437,7 +437,7 @@ figcaption { font-family: var(--sans); font-size: .78rem; color: var(--ink-mute)
 :root[data-mode="present"] .note,
 :root[data-mode="present"] .ex,
 :root[data-mode="present"] blockquote { margin-bottom: 0; }
-:root[data-mode="present"] .slide.on > * { width: 100%; max-width: 54rem; }
+:root[data-mode="present"] .slide.on > * { width: 100%; flex-shrink: 0; max-width: 54rem; }
 :root[data-mode="present"] .slide.on > .sec-head { margin: 0 0 .2rem; }
 
 :root[data-mode="present"] h1 { font-size: 3rem; max-width: 22ch; }
@@ -507,6 +507,19 @@ html { scroll-behavior: smooth; }
 .mtx .r > span.c2 { color: var(--ez); }
 .mtx .r > span.c3 { color: var(--pose); }
 .mtx.q4 .r > span { width: 4.4rem; color: var(--ink); }
+
+/* matriz simbólica (entradas escritas, não calculadas) */
+.msym {
+  display: inline-grid; gap: .05rem .1rem; padding: .45rem .7rem;
+  border-left: 2px solid var(--ink-soft); border-right: 2px solid var(--ink-soft);
+  font-family: var(--serif); font-size: 1rem; line-height: 1.35;
+}
+.msym.m3 { grid-template-columns: repeat(3, auto); }
+.msym > span { padding: .1rem .5rem; text-align: center; white-space: nowrap; }
+.msym > span.c0 { color: var(--ex); }
+.msym > span.c1 { color: var(--ey); }
+.msym > span.c2 { color: var(--ez); }
+.mtx-wrap.esq { justify-content: flex-start; }
 
 .axis-key {
   display: flex; gap: 1.1rem; flex-wrap: wrap; margin-top: .6rem;
@@ -942,7 +955,7 @@ canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
             </div>
           </div>
           <div class="ex" data-ex>
-            <span class="lab">Atividade 1 · em dupla — 4 min</span>
+            <span class="lab">Atividade 1</span>
             <p>
               Ainda no grafo acima, escreva <sup>M</sup>ξ<sub>B</sub> em função das demais arestas.
               Confira depois na demo.
@@ -1129,12 +1142,12 @@ canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
             <strong>não</strong> é comutativa.
           </p>
           <div class="ex" data-ex>
-            <span class="lab">Atividade 2 · individual — 3 min</span>
+            <span class="lab">Atividade 2</span>
             <p>
               Mostre que, para <span class="v">R</span> ∈ <i>SO</i>(3),
               <span class="v">R</span><sup>−1</sup> = <span class="v">R</span><sup>⊤</sup>.
-              Depois explique por que o mesmo <strong>não</strong> vale para
-              <span class="v">T</span> ∈ <i>SE</i>(3).
+              Em seguida, diga o que acontece com det(<span class="v">R</span>) se trocarmos o
+              sinal de uma das colunas — e por que essa matriz deixa de ser uma rotação.
             </p>
             <button class="b" type="button" data-reveal>Mostrar resolução</button>
             <div class="sol" hidden>
@@ -1145,12 +1158,11 @@ canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
               logo <span class="v">R</span><sup>⊤</sup><span class="v">R</span> =
               <span class="v">I</span> e portanto
               <span class="res">R<sup>−1</sup> = R<sup>⊤</sup></span>.</p>
-              <p>Em <i>SE</i>(3) a matriz tem também a translação, e a transposta jogaria
-              <span class="v">p</span> na última linha — não é sequer uma matriz de <i>SE</i>(3).
-              A inversa correta tem forma fechada:</p>
-              <p class="res" style="font-size:1rem">T<sup>−1</sup> = [ Rᵀ &nbsp; −Rᵀp ; 0 &nbsp; 1 ]</p>
-              <p>Interpretação: desfazer a rotação e <strong>depois</strong> desfazer a translação
-              já girada.</p>
+              <p>Trocar o sinal de uma coluna mantém as colunas ortonormais, mas inverte o sinal do
+              determinante: <span class="res">det(R) = −1</span>. A matriz continua ortogonal —
+              está em <i>O</i>(3) —, só que representa uma <strong>reflexão</strong>, que espelha o
+              referencial em vez de girá-lo. É a exigência det = +1 que separa <i>SO</i>(3) de
+              <i>O</i>(3) e garante que o referencial continue destro.</p>
             </div>
           </div>
         </div>
@@ -1187,6 +1199,57 @@ canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
               <span class="v">R</span>(α, β, γ) = <span class="v">R</span><sub>z</sub>(γ)
               <span class="v">R</span><sub>y</sub>(β) <span class="v">R</span><sub>x</sub>(α)</p>
             <p>💡 “Ângulos de Euler” é termo ambíguo: quase sempre é uma convenção implícita da área.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 09 · Três ângulos">
+          <h3>Roll-pitch-yaw, matriz por matriz</h3>
+          <div class="eq" style="margin-top:0">
+            <span class="v">R</span>(α, β, γ) = <span class="v">R</span><sub>z</sub>(γ)
+            <span class="v">R</span><sub>y</sub>(β) <span class="v">R</span><sub>x</sub>(α)
+          </div>
+          <div class="tbl-scroll">
+            <div class="mtx-wrap">
+              <span class="msym m3">
+                <span>c<sub>γ</sub></span><span>−s<sub>γ</sub></span><span>0</span>
+                <span>s<sub>γ</sub></span><span>c<sub>γ</sub></span><span>0</span>
+                <span>0</span><span>0</span><span>1</span>
+              </span>
+              <span class="msym m3">
+                <span>c<sub>β</sub></span><span>0</span><span>s<sub>β</sub></span>
+                <span>0</span><span>1</span><span>0</span>
+                <span>−s<sub>β</sub></span><span>0</span><span>c<sub>β</sub></span>
+              </span>
+              <span class="msym m3">
+                <span>1</span><span>0</span><span>0</span>
+                <span>0</span><span>c<sub>α</sub></span><span>−s<sub>α</sub></span>
+                <span>0</span><span>s<sub>α</sub></span><span>c<sub>α</sub></span>
+              </span>
+            </div>
+          </div>
+          <p>Multiplicando os três, na ordem:</p>
+          <div class="tbl-scroll">
+            <div class="mtx-wrap">
+              <span class="mtx-lab">=</span>
+              <span class="msym m3">
+                <span>c<sub>γ</sub>c<sub>β</sub></span>
+                <span>−s<sub>γ</sub>c<sub>α</sub> + c<sub>γ</sub>s<sub>β</sub>s<sub>α</sub></span>
+                <span>s<sub>γ</sub>s<sub>α</sub> + c<sub>γ</sub>s<sub>β</sub>c<sub>α</sub></span>
+                <span>s<sub>γ</sub>c<sub>β</sub></span>
+                <span>c<sub>γ</sub>c<sub>α</sub> + s<sub>γ</sub>s<sub>β</sub>s<sub>α</sub></span>
+                <span>−c<sub>γ</sub>s<sub>α</sub> + s<sub>γ</sub>s<sub>β</sub>c<sub>α</sub></span>
+                <span>−s<sub>β</sub></span>
+                <span>c<sub>β</sub>s<sub>α</sub></span>
+                <span>c<sub>β</sub>c<sub>α</sub></span>
+              </span>
+            </div>
+          </div>
+          <div class="note">
+            <span class="lab">Como ler</span>
+            <p>A última linha só depende de α e β: é ela que denuncia a singularidade. Com
+            s<sub>β</sub> = ±1 a primeira coluna vira (0, 0, ∓1) e as outras duas passam a
+            depender apenas de (γ − α) — o <i>gimbal lock</i> da atividade 3.</p>
+            <p>A demo a seguir mostra exatamente esta matriz, com os números.</p>
           </div>
         </div>
 
@@ -1230,7 +1293,7 @@ canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
             </div>
           </div>
           <div class="ex" data-ex>
-            <span class="lab">Atividade 3 · em dupla — 5 min</span>
+            <span class="lab">Atividade 3</span>
             <p>
               Na convenção ZYX, faça β = 90° na matriz expandida e mostre que
               <span class="v">R</span> passa a depender apenas de (γ − α). Qual é a consequência
@@ -1274,10 +1337,82 @@ canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
             <span class="v">R</span><sub>z,−α</sub>
           </div>
           <p>
-            Expandindo, chega-se à fórmula de <strong>Rodrigues</strong> — cada entrada é da forma
-            <span class="v">k</span><sub>i</sub><span class="v">k</span><sub>j</sub>(1 − c<sub>θ</sub>)
-            ± <span class="v">k</span><sub>l</sub>s<sub>θ</sub>.
+            Levar o eixo <span class="v">k</span> para <span class="v">z</span> (com
+            <span class="v">R</span><sub>z,−α</sub> e <span class="v">R</span><sub>y,−β</sub>),
+            girar θ ali, e desfazer. Expandindo esse produto chega-se à fórmula de
+            <strong>Rodrigues</strong>.
           </p>
+        </div>
+
+        <div class="slide" data-sec="§ 10 · Ângulo-eixo">
+          <h3>A fórmula de Rodrigues</h3>
+          <div class="tbl-scroll">
+            <div class="mtx-wrap">
+              <span class="mtx-lab"><span class="v">R</span><sub>k,θ</sub> =</span>
+              <span class="msym m3">
+                <span>k<sub>x</sub>²(1 − c<sub>θ</sub>) + c<sub>θ</sub></span>
+                <span>k<sub>x</sub>k<sub>y</sub>(1 − c<sub>θ</sub>) − k<sub>z</sub>s<sub>θ</sub></span>
+                <span>k<sub>x</sub>k<sub>z</sub>(1 − c<sub>θ</sub>) + k<sub>y</sub>s<sub>θ</sub></span>
+                <span>k<sub>x</sub>k<sub>y</sub>(1 − c<sub>θ</sub>) + k<sub>z</sub>s<sub>θ</sub></span>
+                <span>k<sub>y</sub>²(1 − c<sub>θ</sub>) + c<sub>θ</sub></span>
+                <span>k<sub>y</sub>k<sub>z</sub>(1 − c<sub>θ</sub>) − k<sub>x</sub>s<sub>θ</sub></span>
+                <span>k<sub>x</sub>k<sub>z</sub>(1 − c<sub>θ</sub>) − k<sub>y</sub>s<sub>θ</sub></span>
+                <span>k<sub>y</sub>k<sub>z</sub>(1 − c<sub>θ</sub>) + k<sub>x</sub>s<sub>θ</sub></span>
+                <span>k<sub>z</sub>²(1 − c<sub>θ</sub>) + c<sub>θ</sub></span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 10 · Ângulo-eixo">
+          <h3>Forma compacta, e de onde vem o sinal de θ</h3>
+          <p>
+            Na prática se implementa a forma compacta, com a matriz antissimétrica
+            [<span class="v">k</span>]<sub>×</sub> (a mesma que representa o produto vetorial,
+            [<span class="v">k</span>]<sub>×</sub><span class="v">v</span> =
+            <span class="v">k</span> × <span class="v">v</span>):
+          </p>
+          <div class="tbl-scroll">
+            <div class="mtx-wrap">
+              <span class="mtx-lab">[<span class="v">k</span>]<sub>×</sub> =</span>
+              <span class="msym m3">
+                <span>0</span><span>−k<sub>z</sub></span><span>k<sub>y</sub></span>
+                <span>k<sub>z</sub></span><span>0</span><span>−k<sub>x</sub></span>
+                <span>−k<sub>y</sub></span><span>k<sub>x</sub></span><span>0</span>
+              </span>
+            </div>
+          </div>
+          <div class="eq">
+            <span class="v">R</span><sub>k,θ</sub> = <span class="v">I</span> +
+            s<sub>θ</sub> [<span class="v">k</span>]<sub>×</sub> +
+            (1 − c<sub>θ</sub>) [<span class="v">k</span>]<sub>×</sub><sup>2</sup>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 10 · Ângulo-eixo">
+          <div class="note problema">
+            <span class="lab">De onde vem o sinal de θ</span>
+            <p>Separando <span class="v">R</span> em parte simétrica e antissimétrica:</p>
+            <div class="eq" style="margin:.5rem 0">
+              <span class="v">R</span> − <span class="v">R</span><sup>⊤</sup> =
+              2 s<sub>θ</sub> [<span class="v">k</span>]<sub>×</sub>,
+              &nbsp;&nbsp; traço(<span class="v">R</span>) = 1 + 2 c<sub>θ</sub>
+            </div>
+            <p>O traço dá <strong>apenas</strong> c<sub>θ</sub> — e os autovalores
+            1, e<sup>iθ</sup>, e<sup>−iθ</sup> também não dizem mais que isso, porque o par
+            conjugado não é ordenado. Quem carrega o <strong>sinal</strong> é a parte
+            antissimétrica, projetada no eixo escolhido:</p>
+            <div class="eq" style="margin:.5rem 0">
+              s<sub>θ</sub> = ½ (<span class="v">w</span> · <span class="v">k</span>),
+              &nbsp; com <span class="v">w</span> =
+              (<span class="v">R</span><sub>32</sub> − <span class="v">R</span><sub>23</sub>,
+              <span class="v">R</span><sub>13</sub> − <span class="v">R</span><sub>31</sub>,
+              <span class="v">R</span><sub>21</sub> − <span class="v">R</span><sub>12</sub>)
+            </div>
+            <p>Sem esse passo, θ e 2π − θ ficam indistinguíveis: girar θ em torno de
+            <span class="v">k</span> é o mesmo que girar 2π − θ em torno de
+            −<span class="v">k</span>.</p>
+          </div>
         </div>
 
         <div class="slide" data-sec="§ 10 · Ângulo-eixo">
@@ -1322,7 +1457,7 @@ canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
             </div>
           </div>
           <div class="ex" data-ex>
-            <span class="lab">Atividade 4 · individual — 4 min</span>
+            <span class="lab">Atividade 4</span>
             <p>
               Considere <span class="v">R</span> = <span class="v">R</span><sub>x</sub>(90°)
               <span class="v">R</span><sub>y</sub>(90°). Sem calculadora: qual é o eixo e qual é o
@@ -1371,6 +1506,39 @@ canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
         </div>
 
         <div class="slide" data-sec="§ 11 · Quatérnios">
+          <h3>Meio ângulo em torno do eixo</h3>
+          <div class="defn">
+            <span class="lab">A leitura que faz o quatérnio fazer sentido</span>
+            <p>Um quatérnio unitário é o par (eixo, ângulo) da seção anterior, com o ângulo
+            <strong>pela metade</strong>:</p>
+            <div class="eq" style="margin:.6rem 0">
+              q̂ = cos(θ/2) + n̂ sen(θ/2) =
+              ( cos(θ/2), &nbsp; n̂ sen(θ/2) )
+            </div>
+            <p>em que n̂ = n<sub>x</sub><b>i</b> + n<sub>y</sub><b>j</b> + n<sub>z</sub><b>k</b> é o
+            eixo unitário. A parte escalar <span class="v">w</span> = cos(θ/2) diz
+            <strong>quanto</strong> se gira; a parte vetorial diz <strong>em torno de quê</strong>.</p>
+          </div>
+          <ul>
+            <li><strong>Norma unitária de graça</strong>: cos²(θ/2) + sen²(θ/2)‖n̂‖² = 1. Por isso
+              q̂ vive na esfera S³ — e por isso renormalizar é só dividir pela norma.</li>
+            <li><strong>θ = 0 ⇒ q̂ = 1</strong>, a identidade. E
+              <strong>θ = 360° ⇒ q̂ = −1</strong>: o robô voltou ao lugar, mas o quatérnio trocou de
+              sinal. É preciso dar <strong>720°</strong> para q̂ voltar ao valor original — o
+              mapeamento duplo de S³ sobre <i>SO</i>(3) visto de outro ângulo.</li>
+            <li><strong>Por que a metade</strong>: o vetor é girado pelo sanduíche
+              q̂ ṽ q̂*, e cada um dos dois fatores contribui com θ/2. O ângulo inteiro só aparece
+              depois de aplicar os dois lados.</li>
+          </ul>
+          <div class="note">
+            <span class="lab">Comparando com o § 10</span>
+            <p>Ângulo-eixo e quatérnio guardam a <strong>mesma</strong> informação (eixo + ângulo).
+            A diferença é operacional: compor duas rotações em ângulo-eixo exige montar as
+            matrizes; em quatérnio é um produto de 4 números por 4 números.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 11 · Quatérnios">
           <div class="demo">
             <div class="demo-head">
               <span class="t">Quatérnio ↔ ângulo-eixo</span>
@@ -1413,6 +1581,13 @@ canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
               </div>
             </div>
           </div>
+          <div class="note">
+            <span class="lab">Material suplementar</span>
+            <p>Se a intuição de quatérnio ainda não colou, vale muito o vídeo do
+            <a href="https://www.youtube.com/watch?v=d4EgbgTm0Bg">3Blue1Brown sobre quatérnios e
+            rotação em 3D</a> — ele mostra visualmente de onde vem o meio ângulo e por que
+            q̂ e −q̂ são a mesma rotação.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -1443,6 +1618,47 @@ canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
               <span><sup>A</sup><sub>B</sub>R&nbsp;&nbsp;&nbsp;<sup>A</sup>P<sub>BORG</sub></span>
               <span>0<sub>1×3</sub>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;1</span>
             </span><span class="par">]</span></span>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 12 · Pose 3D e SE(3)">
+          <h3>ξ como matriz de <i>SE</i>(3)</h3>
+          <div class="eq">
+            <span class="v">T</span> ∈ <i>SE</i>(3) ⊂ ℝ<sup>4×4</sup>
+          </div>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead><tr><th>Operação</th><th>Símbolo</th><th>Implementação</th></tr></thead>
+              <tbody>
+                <tr><td>composição</td><td class="q">ξ₁ ⊕ ξ₂</td><td class="q">T₁ T₂ — produto de matrizes</td></tr>
+                <tr><td>inversa</td><td class="q">⊖ξ</td><td class="q">T⁻¹ ≠ Tᵀ — inversa de matriz</td></tr>
+                <tr><td>identidade</td><td class="q">∅</td><td class="q">I₄</td></tr>
+                <tr><td>transformação de vetor</td><td class="q">ξ · v</td><td class="q">T ṽ, com ṽ homogêneo</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            A composição também <strong>não</strong> é comutativa: T₁T₂ ≠ T₂T₁. É o mesmo grupo de
+            Lie do § 04, agora com uma implementação concreta.
+          </p>
+          <div class="note problema">
+            <span class="lab">Diferente de <i>SO</i>(3)</span>
+            <p>Aqui a transposta <strong>não</strong> é a inversa: T<sup>⊤</sup> jogaria
+            <span class="v">p</span> na última linha e o resultado nem seria uma matriz de
+            <i>SE</i>(3). A inversa tem forma fechada:</p>
+            <div class="tbl-scroll">
+              <div class="mtx-wrap" style="margin-bottom:0">
+                <span class="mtx-lab"><span class="v">T</span><sup>−1</sup> =</span>
+                <span class="msym" style="grid-template-columns: repeat(2, auto)">
+                  <span><span class="v">R</span><sup>⊤</sup></span>
+                  <span>−<span class="v">R</span><sup>⊤</sup><span class="v">p</span></span>
+                  <span>0<sub>1×3</sub></span>
+                  <span>1</span>
+                </span>
+              </div>
+            </div>
+            <p style="margin-top:.8rem">Leitura: desfazer a rotação e <strong>depois</strong>
+            desfazer a translação já girada — nunca na ordem contrária.</p>
           </div>
         </div>
 
@@ -1489,6 +1705,32 @@ canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
                 A quarta linha é sempre [0 0 0 1]: é o que garante que <span class="v">T</span>
                 represente movimento rígido, e não uma transformação afim qualquer.
               </div>
+            </div>
+          </div>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 5</span>
+            <p>
+              <strong>Deduza</strong> a forma fechada de <span class="v">T</span><sup>−1</sup>
+              apresentada há dois slides: escreva a inversa como um bloco
+              [<span class="v">A</span> &nbsp; <span class="v">b</span>; 0 &nbsp; 1], imponha
+              <span class="v">T</span><sup>−1</sup><span class="v">T</span> =
+              <span class="v">I</span><sub>4</sub> e resolva. Aproveite para mostrar por que
+              <span class="v">T</span><sup>⊤</sup> não serve.
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p>A transposta jogaria <span class="v">p</span> na última linha: a quarta linha
+              deixaria de ser [0 0 0 1] e o resultado nem seria uma matriz de <i>SE</i>(3).</p>
+              <p>Procuramos [<span class="v">A</span> &nbsp; <span class="v">b</span>; 0 &nbsp; 1]
+              tal que o produto com <span class="v">T</span> = [<span class="v">R</span> &nbsp;
+              <span class="v">p</span>; 0 &nbsp; 1] dê a identidade. Do bloco de rotação vem
+              <span class="v">A R</span> = <span class="v">I</span> ⇒
+              <span class="v">A</span> = <span class="v">R</span><sup>⊤</sup>; do bloco de
+              translação, <span class="v">A p</span> + <span class="v">b</span> = 0 ⇒
+              <span class="v">b</span> = −<span class="v">R</span><sup>⊤</sup><span class="v">p</span>.</p>
+              <p class="res" style="font-size:1rem">T<sup>−1</sup> = [ Rᵀ &nbsp; −Rᵀp ; 0 &nbsp; 1 ]</p>
+              <p>Interpretação: desfazer a rotação e <strong>depois</strong> desfazer a translação
+              já girada. É essa fórmula que a demo acima usa na leitura ‖T<sup>−1</sup>T − I‖.</p>
             </div>
           </div>
         </div>
@@ -1635,7 +1877,7 @@ canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
             </div>
           </div>
           <div class="ex" data-ex>
-            <span class="lab">Atividade 5 · em dupla — 5 min</span>
+            <span class="lab">Atividade 6</span>
             <p>
               Dado <sup>A</sup>ξ<sub>B</sub> = (2; 1; 30°) e <sup>B</sup>ξ<sub>C</sub> = (1; 0; 60°)
               em <i>SE</i>(2), calcule <strong>(a)</strong> <sup>A</sup>ξ<sub>C</sub> e
@@ -1687,7 +1929,7 @@ canvas.graph { display: block; width: 100%; height: 250px; touch-action: none; }
             <li>Toda representação mínima de <i>SO</i>(3) por três números tem singularidade.</li>
           </ul>
           <div class="ex" data-ex>
-            <span class="lab">Atividade 6 · desafio — 6 min</span>
+            <span class="lab">Atividade 7 · desafio</span>
             <p>
               Um robô móvel tem a câmera montada 20 cm à frente e 30 cm acima do centro do robô,
               apontando 15° para baixo. A câmera detecta um marcador a

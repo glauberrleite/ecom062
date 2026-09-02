@@ -442,7 +442,7 @@ figcaption { font-family: var(--sans); font-size: .78rem; color: var(--ink-mute)
 :root[data-mode="present"] .note,
 :root[data-mode="present"] .ex,
 :root[data-mode="present"] blockquote { margin-bottom: 0; }
-:root[data-mode="present"] .slide.on > * { width: 100%; max-width: 54rem; }
+:root[data-mode="present"] .slide.on > * { width: 100%; flex-shrink: 0; max-width: 54rem; }
 :root[data-mode="present"] .slide.on > .sec-head { margin: 0 0 .2rem; }
 
 :root[data-mode="present"] h1 { font-size: 3rem; max-width: 22ch; }
@@ -843,25 +843,6 @@ html { scroll-behavior: smooth; }
             <span class="v">A</span> e θ é o ângulo que a direção
             <span class="v">AB</span> faz com o referencial de mundo.
           </p>
-          <div class="ex" data-ex>
-            <span class="lab">Atividade 1 · em dupla — 4 min</span>
-            <p>
-              Uma porta presa à parede por duas dobradiças alinhadas é um corpo rígido no
-              espaço. <strong>(a)</strong> Quantos dof ela tem? <strong>(b)</strong> E se uma
-              das dobradiças quebrar, virando uma junta esférica?
-            </p>
-            <button class="b" type="button" data-reveal>Mostrar resolução</button>
-            <div class="sol" hidden>
-              <p><strong>(a)</strong> Um corpo livre no espaço tem 6 dof; o par de dobradiças
-              alinhadas equivale a uma junta de revolução, que deixa <span class="res">1</span> dof
-              (o ângulo de abertura). Pela Grübler espacial: 6(2 − 1 − 1) + 1 = 1.</p>
-              <p><strong>(b)</strong> Com uma dobradiça (R, <span class="v">f</span> = 1) e uma
-              esférica (S, <span class="v">f</span> = 3): 6(2 − 1 − 2) + 1 + 3 =
-              <span class="res">−2</span>. Grübler é um <strong>limite inferior</strong>: o valor
-              negativo denuncia restrições redundantes — na prática a porta continua com 1 dof,
-              e o mecanismo é dito <i>sobrerrestringido</i>.</p>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -893,7 +874,7 @@ html { scroll-behavior: smooth; }
 
         <div class="slide" data-sec="§ 06 · Do plano para o espaço">
           <div class="ex" data-ex>
-            <span class="lab">Atividade 2 · individual — 3 min</span>
+            <span class="lab">Atividade 1</span>
             <p>
               Alguém propõe descrever o corpo rígido no espaço com <strong>quatro</strong> pontos
               (não coplanares) em vez de três. Quantas variáveis, quantas equações e quantos dof?
@@ -906,6 +887,30 @@ html { scroll-behavior: smooth; }
               <p>dof = 12 − 6 = <span class="res">6</span> — o mesmo de antes, como tem de ser:
               o dof é do <strong>corpo</strong>, não da representação escolhida. Três pontos já
               eram suficientes; o quarto só acrescenta variáveis e restrições em igual medida.</p>
+            </div>
+          </div>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 2</span>
+            <p>
+              Uma porta presa à parede por duas dobradiças alinhadas é um corpo rígido no espaço.
+              <strong>(a)</strong> Quantos dof ela tem? <strong>(b)</strong> E se uma das
+              dobradiças quebrar e virar uma junta esférica, com o centro sobre o mesmo eixo?
+            </p>
+            <button class="b" type="button" data-reveal>Mostrar resolução</button>
+            <div class="sol" hidden>
+              <p><strong>(a)</strong> Livre, a porta teria 6 dof. As dobradiças alinhadas prendem
+              <strong>dois pontos</strong> do corpo (dois pontos do eixo). Cada ponto preso são 3
+              equações, mas as 6 não são independentes: a rigidez já fixa a distância entre eles,
+              então uma equação é repetida. Sobram 5 restrições independentes e
+              6 − 5 = <span class="res">1</span> dof — o ângulo de abertura.</p>
+              <p><strong>(b)</strong> A junta esférica prende mais um ponto do corpo. Só que esse
+              ponto está <strong>sobre o eixo</strong> e já estava parado: as 3 equações novas não
+              acrescentam nenhuma restrição independente. A porta continua com
+              <span class="res">1</span> dof.</p>
+              <p>Contando ingenuamente, teríamos 1 − 3 = −2: um dof negativo, que é absurdo. O sinal
+              negativo é justamente o aviso de que as restrições se repetem — dizemos que o
+              mecanismo é <strong>sobrerrestringido</strong>. Guarde este −2: ele volta no § 08,
+              quando a fórmula de Grübler devolver exatamente esse valor.</p>
             </div>
           </div>
         </div>
@@ -1210,7 +1215,7 @@ html { scroll-behavior: smooth; }
 
         <div class="slide" data-sec="§ 09 · Topologia do C-space">
           <div class="ex" data-ex>
-            <span class="lab">Atividade 5 · em dupla — 5 min</span>
+            <span class="lab">Atividade 5</span>
             <p>
               Escreva a topologia do <span class="v">C</span>-space de: <strong>(a)</strong> um
               braço planar 3R; <strong>(b)</strong> um robô SCARA (RRPR); <strong>(c)</strong> um
@@ -1327,7 +1332,7 @@ html { scroll-behavior: smooth; }
             </figure>
           </div>
           <div class="ex" data-ex>
-            <span class="lab">Atividade 6 · individual — 4 min</span>
+            <span class="lab">Atividade 6</span>
             <p>
               Um braço planar 2R tem <span class="v">L</span>₁ = 2 e <span class="v">L</span>₂ = 1,
               sem limites de junta. <strong>(a)</strong> Descreva
@@ -1348,7 +1353,7 @@ html { scroll-behavior: smooth; }
             </div>
           </div>
           <div class="ex" data-ex>
-            <span class="lab">Atividade 7 · desafio — 5 min</span>
+            <span class="lab">Atividade 7 · desafio</span>
             <p>
               Para o mesmo braço 2R do exercício anterior, o que é o
               <span class="v">𝒲</span><sub>dexterous</sub> se o “efetuador” for a ponta do

@@ -160,6 +160,11 @@ $$R_{k,\theta} = ^0_1R \, R_{z,\theta} \, ^0_1R^{-1} = R_{z,\alpha} R_{y,\beta} 
 Expandindo (fórmula de Rodrigues):
 $$R_{k, \theta} = \begin{bmatrix}k_x^2(1 - c_\theta) + c_\theta & k_x k_y (1 - c_\theta) - k_z s_\theta & k_x k_z (1 - c_\theta) + k_y s_\theta \\ k_x k_y (1 - c_\theta) + k_z s_\theta & k_y^2 (1 - c_\theta) + c_\theta & k_y k_z (1 - c_\theta) - k_x s_\theta \\ k_x k_z (1 - c_\theta) - k_y s_\theta & k_y k_z(1 - c_\theta ) + k_x s_\theta & k_z^2 (1 - c_\theta) + c_\theta\end{bmatrix}$$
 
+> ⚠️ A representação eixo-ângulo não é única: $(k, \theta)  \equiv  (−k, 360° − \theta)  ≡  (k, \theta − 360°)$
+> Como recuperar o sinal: O sinal de $\sin(\theta)$ está na parte antissimétrica de $R$, que é o único lugar onde a orientação sobrevive:
+> $w = \begin{bmatrix}R_{3,2} - R_{2,3} \\ R_{1,3} - R_{3,1} \\ R_{2,1} - R_{1,2}\end{bmatrix}  = 2 \sin(\theta) \cdot k$
+
+
 ### Autovalores da matriz de rotação
 
 Da definição de autovalores e autovetores:
@@ -185,6 +190,25 @@ $$\hat{q} \in S^3 \rightarrow SO(3) \subset \mathbb{R}^{3\times 3}$$
 Não é comutativo: $\hat{q}_1 \hat{q}_2 \neq \hat{q}_2 \hat{q}_1$.
 
 **Importante:** $(\hat{q}_1 \hat{q}_2)^* = \hat{q}_2^* \hat{q}_1^*$
+
+### Meio ângulo em torno do eixo
+
+O quatérnio unitário é o par (eixo, ângulo) do ângulo-eixo, com o ângulo **pela metade**:
+
+$$\hat{q} = \cos\frac{\theta}{2} + \hat{n}\sin\frac{\theta}{2} = \left(\cos\frac{\theta}{2},\ \hat{n}\sin\frac{\theta}{2}\right)$$
+
+em que $\hat{n} = n_x\mathbf{i} + n_y\mathbf{j} + n_z\mathbf{k}$ é o eixo unitário. A parte escalar
+$w = \cos(\theta/2)$ diz **quanto** se gira; a parte vetorial diz **em torno de quê**.
+
+- **Norma unitária de graça**: $\cos^2(\theta/2) + \sin^2(\theta/2)\|\hat{n}\|^2 = 1$. Por isso
+  $\hat{q} \in S^3$, e renormalizar é só dividir pela norma.
+- $\theta = 0 \Rightarrow \hat{q} = 1$ (identidade). E $\theta = 360° \Rightarrow \hat{q} = -1$:
+  o corpo voltou ao lugar, mas o quatérnio trocou de sinal. São precisos **720°** para $\hat{q}$
+  voltar ao valor original — o mapeamento duplo visto de outro ângulo.
+- **Por que a metade**: o vetor é girado pelo sanduíche $\hat{q}\tilde{v}\hat{q}^*$, e cada um dos
+  dois fatores contribui com $\theta/2$.
+
+💡 Material suplementar: [vídeo do 3Blue1Brown sobre quatérnios e rotação em 3D](https://www.youtube.com/watch?v=d4EgbgTm0Bg).
 
 # Pose em três dimensões
 
@@ -289,17 +313,3 @@ $$\hat{q}' = \frac{\hat{q}}{||\hat{q}||}$$
 
 💡 Bem mais barato: 4 números em vez de 9, uma divisão em vez de dois produtos vetoriais.
 Em bibliotecas, costuma-se sobrecarregar um operador (por exemplo `@`) com esse tratamento.
-
-# Material da aula
-
-- [`aula.html`](./aula.html) — versão interativa (tecla `P` entra no modo apresentação)
-- Bibliografia: Corke (2023), cap. 2; Lynch & Park (2017), cap. 3; Siciliano et al. (2009), cap. 2
-
-## Sobre as figuras
-
-As figuras vetoriais originais dos slides em LaTeX (`fig2_1.eps`, `fig2_2.eps` e `fig2_7.eps`,
-sobre *pose é relativa* e o grafo de poses) estão em [`media/`](./media), mas em formato EPS —
-que navegador nenhum exibe. Os mesmos conteúdos aparecem em `aula.html` como **demos
-interativas** (o par de referenciais que se move e o resolvedor do grafo de poses). Para usá-las
-no README seria preciso converter, por exemplo com `gs -sDEVICE=png16m -r300 -o fig2_1.png
-fig2_1.eps` (Ghostscript não está instalado nesta máquina).
