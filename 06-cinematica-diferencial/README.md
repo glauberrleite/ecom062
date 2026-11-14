@@ -16,6 +16,11 @@ Quase nada do que pedimos a um robô é "vá para esta pose":
 - **Teleoperação e servo-visual**: um joystick ou uma câmera entregam "vá um pouco para lá",
   dezenas de vezes por segundo.
 
+| | | |
+|---|---|---|
+| ![solda](./media/solda_fanuc.jpg) | ![teach pendant](./media/teach_pendant_abb.jpg) | ![canadarm2](./media/canadarm2.jpg) |
+| Solda a arco. [Phasmatisnox, CC BY 3.0](https://commons.wikimedia.org/wiki/File:FANUC_6-axis_welding_robots.jpg) | _Teach pendant_. [Auledas, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:Teach_Pendant_ABB.JPG) | Canadarm2. [NASA, domínio público](https://commons.wikimedia.org/wiki/File:STS-114_Steve_Robinson_on_Canadarm2.jpg) |
+
 ⚠️ A tarefa é dada como **velocidade da ferramenta**; os motores só entendem **velocidade de
 junta**.
 
@@ -97,6 +102,10 @@ $$\begin{bmatrix} v \\ \omega \end{bmatrix} = J(q)\,\dot{q} = \begin{bmatrix} J_
 >
 > $$\text{rotativa: } \begin{bmatrix} z_{i-1} \times (o_e - o_{i-1}) \\ z_{i-1} \end{bmatrix} \qquad \text{prismática: } \begin{bmatrix} z_{i-1} \\ 0 \end{bmatrix}$$
 
+![robô articulado](./media/robo_articulado.png)
+
+_Figura: [EBatlleP, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:Robot_articulat.svg)._
+
 $z_{i-1}$ é a terceira coluna de $^0R_{i-1}$ e $o_{i-1}$ a quarta coluna de $^0T_{i-1}$: tudo
 vem pronto da cinemática direta.
 
@@ -151,6 +160,11 @@ $$\omega = T(\phi)\,\dot{\phi} \quad\Rightarrow\quad J = \begin{bmatrix} I & 0 \
 | Como obter | eixos e produtos vetoriais | derivadas parciais |
 | Singularidades | só as do mecanismo | do mecanismo **+** da representação |
 | Uso típico | velocidades, forças, manipulabilidade | erro de pose em coordenadas mínimas |
+
+| | |
+|---|---|
+| ![sem gimbal lock](./media/sem_gimbal_lock.png) | ![gimbal lock](./media/gimbal_lock.png) |
+| Três anéis independentes. [MathsPoetry, CC BY-SA 3.0](https://commons.wikimedia.org/wiki/File:No_gimbal_lock.png) | _Pitch_ de 90°: dois anéis no mesmo plano. [MathsPoetry, CC BY-SA 3.0](https://commons.wikimedia.org/wiki/File:Gimbal_lock.png) |
 
 <details>
 <summary>Dedução: T(φ) para roll-pitch-yaw (ZYX)</summary>
@@ -215,6 +229,10 @@ _(Spong, Hutchinson & Vidyasagar, 2ª ed., Exemplo 4.8, § 4.6.5 — lá a ordem
 
 $$J = \begin{bmatrix} -a_1 s_1 - a_2 s_{12} & -a_2 s_{12} & 0 & 0 \\ a_1 c_1 + a_2 c_{12} & a_2 c_{12} & 0 & 0 \\ 0 & 0 & 0 & -1 \\ 0 & 0 & 0 & 0 \\ 0 & 0 & 0 & 0 \\ 1 & 1 & 1 & 0 \end{bmatrix}$$
 
+![SCARA](./media/scara_diagrama.png)
+
+_Figura: [EBatlleP, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:SCARA_manipulator_representation.svg)._
+
 As linhas de $\omega_x$ e $\omega_y$ são nulas: o SCARA nunca inclina a ferramenta. Tirando-as
 sobra uma 4×4 com $|\det| = a_1 a_2 |s_2|$.
 
@@ -222,6 +240,10 @@ sobra uma 4×4 com $|\det| = a_1 a_2 |s_2|$.
 
 Base vertical, ombro e cotovelo horizontais paralelos. _(Siciliano et al., § 3.2.2 e § 3.3.)_
 Com $r = a_2 c_2 + a_3 c_{23}$:
+
+![braço antropomórfico](./media/antropomorfico.png)
+
+_Figura: [EBatlleP, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:Bra%C3%A7_robot_antropom%C3%B2rfic.svg)._
 
 $$J_v = \begin{bmatrix} -s_1 r & -c_1(a_2 s_2 + a_3 s_{23}) & -a_3 c_1 s_{23} \\ c_1 r & -s_1(a_2 s_2 + a_3 s_{23}) & -a_3 s_1 s_{23} \\ 0 & r & a_3 c_{23} \end{bmatrix}$$
 
@@ -361,6 +383,10 @@ $$\dot{q} = J^+\dot{x} + (I - J^+J)\,\dot{q}_0$$
 ## A anatomia: SVD
 
 $$J = U\Sigma V^\top = \sum_i \sigma_i\, u_i v_i^\top$$
+
+![SVD](./media/svd.png)
+
+_Girar ($V^\top$), esticar ($\Sigma$), girar ($U$); $M$ é a nossa $J$. Figura: [Georg-Johann, CC BY-SA 3.0](https://commons.wikimedia.org/wiki/File:Singular-Value-Decomposition.svg)._
 
 - $v_i$ (colunas de $V$): direções ortonormais no espaço das juntas.
 - $u_i$ (colunas de $U$): direções ortonormais no espaço da tarefa — os eixos do elipsoide.

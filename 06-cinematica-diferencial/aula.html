@@ -740,6 +740,23 @@ code { font-family: var(--mono); font-size: .9em; }
             <li><strong>Teleoperação e servo-visual</strong>: o joystick ou a câmera entregam
               um vetor “vá um pouco para lá”, dezenas de vezes por segundo.</li>
           </ul>
+          <div class="fig-grid">
+            <figure>
+              <img src="./media/solda_fanuc.jpg" alt="Robô industrial amarelo de seis eixos com tocha de solda seguindo uma viga metálica">
+              <figcaption>Solda a arco: a tocha segue o cordão a velocidade constante.
+                <a href="https://commons.wikimedia.org/wiki/File:FANUC_6-axis_welding_robots.jpg">Phasmatisnox, CC BY 3.0</a>.</figcaption>
+            </figure>
+            <figure>
+              <img src="./media/teach_pendant_abb.jpg" alt="Teach pendant de um robô ABB, com tela e joystick">
+              <figcaption><i>Teach pendant</i> com joystick: jog cartesiano.
+                <a href="https://commons.wikimedia.org/wiki/File:Teach_Pendant_ABB.JPG">Auledas, CC BY-SA 4.0</a>.</figcaption>
+            </figure>
+            <figure>
+              <img src="./media/canadarm2.jpg" alt="Astronauta preso à ponta do braço robótico Canadarm2, com a Terra ao fundo">
+              <figcaption>Canadarm2, teleoperado de dentro da estação.
+                <a href="https://commons.wikimedia.org/wiki/File:STS-114_Steve_Robinson_on_Canadarm2.jpg">NASA, domínio público</a>.</figcaption>
+            </figure>
+          </div>
           <div class="note problema">
             <span class="lab">O descompasso</span>
             <p>A tarefa é dada como <span class="tar">velocidade da ferramenta</span>. Os motores
@@ -1049,6 +1066,12 @@ code { font-family: var(--mono); font-size: .9em; }
         </div>
 
         <div class="slide" data-sec="§ 04 · Jacobiana geométrica">
+          <figure style="max-width:27rem">
+            <img src="./media/robo_articulado.png" alt="Braço articulado de três juntas com os referenciais de Denavit-Hartenberg: eixo z0 vertical na base e eixos z1 e z2 horizontais no ombro e no cotovelo">
+            <figcaption>Os ingredientes da receita num braço articulado: os eixos
+              <i>z</i><sub>0</sub>, <i>z</i><sub>1</sub>, <i>z</i><sub>2</sub> das juntas e as origens dos referenciais.
+              <a href="https://commons.wikimedia.org/wiki/File:Robot_articulat.svg">EBatlleP, CC BY-SA 4.0</a>.</figcaption>
+          </figure>
           <details class="deriv">
             <summary><span class="lab">Dedução</span>Parte linear: <span class="v">v</span> = ω × <span class="v">r</span>, junta por junta</summary>
             <div class="in">
@@ -1214,6 +1237,25 @@ code { font-family: var(--mono); font-size: .9em; }
         </div>
 
         <div class="slide" data-sec="§ 05 · Analítica × geométrica">
+          <h3>O <i>gimbal lock</i>, de novo</h3>
+          <div class="fig-grid">
+            <figure>
+              <img src="./media/sem_gimbal_lock.png" alt="Avião dentro de três anéis de gimbal mutuamente perpendiculares">
+              <figcaption>Três anéis independentes: três direções de giro.
+                <a href="https://commons.wikimedia.org/wiki/File:No_gimbal_lock.png">MathsPoetry, CC BY-SA 3.0</a>.</figcaption>
+            </figure>
+            <figure>
+              <img src="./media/gimbal_lock.png" alt="Avião com o nariz para cima: dois dos três anéis ficaram no mesmo plano">
+              <figcaption><i>Pitch</i> de 90°: dois anéis no mesmo plano, uma direção perdida.
+                <a href="https://commons.wikimedia.org/wiki/File:Gimbal_lock.png">MathsPoetry, CC BY-SA 3.0</a>.</figcaption>
+            </figure>
+          </div>
+          <p>Os anéis são os três ângulos; o avião continua podendo girar em qualquer direção.
+            Quem perde um grau de liberdade é a <strong>parametrização</strong> — e é isso que
+            det <span class="v">T</span>(φ) = cos β mede. A demo a seguir mostra os mesmos três eixos.</p>
+        </div>
+
+        <div class="slide" data-sec="§ 05 · Analítica × geométrica">
           <div class="demo">
             <div class="demo-head">
               <span class="t">Singularidade de representação</span>
@@ -1373,6 +1415,11 @@ code { font-family: var(--mono); font-size: .9em; }
               geométrica 6×4. <strong>(b)</strong> Que linhas são nulas e o que isso significa?
               <strong>(c)</strong> Onde ela é singular?
             </p>
+            <figure style="max-width:26rem">
+              <img src="./media/scara_diagrama.png" alt="Esquema de um robô SCARA: juntas rotativas de eixo vertical e a ferramenta descendo na vertical, com o ângulo theta 1 e o raio r no plano horizontal">
+              <figcaption>Esquema de um SCARA: tudo gira em torno de eixos verticais.
+                <a href="https://commons.wikimedia.org/wiki/File:SCARA_manipulator_representation.svg">EBatlleP, CC BY-SA 4.0</a>.</figcaption>
+            </figure>
             <p class="ref">Spong, Hutchinson &amp; Vidyasagar, <i>Robot Modeling and Control</i>, 2ª ed., Exemplo 4.8 (§ 4.6.5). No livro a ordem das juntas é RRPR; aqui, a variante RRRP.</p>
             <button class="b" type="button" data-reveal>Mostrar resolução</button>
             <div class="sol" hidden>
@@ -1406,6 +1453,11 @@ code { font-family: var(--mono); font-size: .9em; }
               <strong>(a)</strong> Monte <span class="v">J</span><sub>v</sub> (3×3).
               <strong>(b)</strong> Calcule o determinante e interprete cada fator.
             </p>
+            <figure style="max-width:30rem">
+              <img src="./media/antropomorfico.png" alt="Vista do plano do braço antropomórfico: elos a2 e a3, ângulos theta 2 e theta 3, distância horizontal r e altura z, nas duas soluções de cotovelo">
+              <figcaption>O plano do braço (ombro e cotovelo), nas duas soluções de cotovelo.
+                <a href="https://commons.wikimedia.org/wiki/File:Bra%C3%A7_robot_antropom%C3%B2rfic.svg">EBatlleP, CC BY-SA 4.0</a>.</figcaption>
+            </figure>
             <p class="ref">Siciliano et al., § 3.2.2 e § 3.3 (<i>anthropomorphic arm</i>, singularidades de braço).
               É o molde do RoArm-M2-S (§ 12).</p>
             <button class="b" type="button" data-reveal>Mostrar resolução</button>
@@ -1906,6 +1958,11 @@ code { font-family: var(--mono); font-size: .9em; }
             <span class="v">J</span> = <span class="v">U</span> Σ <span class="v">V</span>ᵀ =
             <span class="sum">∑</span><sub>i</sub> σ<sub>i</sub> <span class="tar"><span class="v">u</span><sub>i</sub></span> <span class="jun"><span class="v">v</span><sub>i</sub></span>ᵀ
           </div>
+          <figure style="max-width:24rem">
+            <img src="./media/svd.png" alt="Um disco com dois vetores é girado por V transposta, esticado por Sigma em uma elipse de semi-eixos sigma 1 e sigma 2 e girado por U">
+            <figcaption>Girar (<i>V</i>ᵀ), esticar (Σ), girar (<i>U</i>). Aqui <i>M</i> é a nossa <i>J</i>.
+              <a href="https://commons.wikimedia.org/wiki/File:Singular-Value-Decomposition.svg">Georg-Johann, CC BY-SA 3.0</a>.</figcaption>
+          </figure>
           <ul>
             <li><span class="jun"><span class="v">v</span><sub>i</sub></span> (colunas de <span class="v">V</span>):
               direções ortonormais no <strong>espaço das juntas</strong>.</li>
